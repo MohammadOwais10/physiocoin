@@ -2,6 +2,8 @@
 import React from "react";
 import { MagicCard } from "../ui/magic-card";
 import CommonButton from "../ui/CommonButton";
+import { useAuth } from "@/context/AuthContext";
+import { useRouter } from "next/navigation";
 
 const packages = [
   { name: "Package 01", range: "$10-$100", coin: "$50", physio: "$100", capping: "$10-$100" },
@@ -15,6 +17,16 @@ const packages = [
 ];
 
 export default function InvestmentPackages({ id }: { id: string }) {
+  const { isAuthenticated } = useAuth();
+  const router = useRouter();
+
+  const handleJoinNow = () => {
+    if (isAuthenticated) {
+      router.push('/dashboard/packages');
+    } else {
+      router.push('/login');
+    }
+  };
   return (
     <div id={id} className="bg-transparent min-h-screen text-white py-10 md:py-20 relative">
                   <div className="absolute hidden md:flex  inset-0 bg-[radial-gradient(circle,_#ffffff15_1px,_transparent_1px)] bg-[length:24px_24px]"></div>
@@ -56,7 +68,7 @@ export default function InvestmentPackages({ id }: { id: string }) {
                 </div>
               </div>
               <div className="mt-6">
-                <CommonButton title="Join Now" width="100%" />
+                <CommonButton title="Join Now" width="100%" onClick={handleJoinNow} />
               </div>
             </MagicCard>
           ))}

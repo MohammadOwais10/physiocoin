@@ -129,7 +129,15 @@ const TokenomicsPage = ({ id }: { id: string }) => {
                 </Pie>
                 <Tooltip
                   formatter={(value: number) => [`${value}%`, "Allocation"]}
-                  contentStyle={{ background: "#111", border: "1px solid #333", color: "#fff" }}
+                  contentStyle={{ 
+                    background: "#111", 
+                    border: "1px solid #333", 
+                    color: "#fff",
+                    borderRadius: "8px",
+                    padding: "8px 12px"
+                  }}
+                  labelStyle={{ color: "#fff" }}
+                  itemStyle={{ color: "#fff" }}
                 />
                 <Legend
                   formatter={(value) => (

@@ -3,7 +3,7 @@ import { NAV_LINKS } from "@/constants/links";
 import Link from "next/link";
 import Wrapper from "../global/wrapper";
 import CommonButton from "../ui/CommonButton";
-import { useAppKit, useAppKitAccount } from "@reown/appkit/react";
+import { useAuth } from "@/context/AuthContext";
 import AnimatedBorderTrail from "../borderanimation";
 import { useRouter } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -12,8 +12,7 @@ import Image from "next/image";
 
 const Navbar = () => {
   const router = useRouter();
-  const { open, close } = useAppKit();
-  const { address, isConnected } = useAppKitAccount();
+  const { isAuthenticated } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
@@ -48,16 +47,16 @@ const Navbar = () => {
 
           {/* Desktop Navigation - Right */}
           <div className="hidden lg:flex items-center gap-8">
-            {/* Wallet Connection */}
-            {!address ? (
+            {/* Authentication */}
+            {!isAuthenticated ? (
               <AnimatedBorderTrail
                 trailSize="sm"
                 className="hover:scale-105 transition-transform"
                 trailColor="#33f92f"
               >
                 <CommonButton
-                  onClick={async () => open()}
-                  title="Connect Wallet"
+                  onClick={() => router.push("/login")}
+                  title="Login"
                   width="175px"
                 />
               </AnimatedBorderTrail>
@@ -97,15 +96,15 @@ const Navbar = () => {
                 ))}
               </nav>
 
-              {/* Mobile Wallet Connection */}
+              {/* Mobile Authentication */}
               <div className="flex justify-start">
-                {!address ? (
+                {!isAuthenticated ? (
                   <CommonButton
-                    onClick={async () => {
-                      open();
+                    onClick={() => {
+                      router.push("/login");
                       setIsMobileMenuOpen(false);
                     }}
-                    title="Connect Wallet"
+                    title="Login"
                     width="170px"
                   />
                 ) : (

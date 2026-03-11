@@ -28,7 +28,7 @@ const incomePlans = [
 
 export default function IncomePlans({ id }: { id: string }) {
   return (
-    <div id={id} className="bg-transparent min-h-screen text-white py-[50px] md:py-[150px]">
+    <div id={id} className="bg-transparent min-h-screen text-white py-10">
       <div className="max-w-6xl mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-20">

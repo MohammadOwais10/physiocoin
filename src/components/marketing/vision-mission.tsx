@@ -57,7 +57,7 @@ const blockchainInfo = [
 
 export default function VisionMission({ id }: { id: string }) {
   return (
-    <div id={id} className="bg-transparent min-h-screen text-white py-[50px] md:py-[150px]">
+    <div id={id} className="bg-transparent min-h-screen text-white py-[50px] md:pt-[150px]">
       <div className="max-w-6xl mx-auto px-4">
         {/* Header */}
         <div className="text-center mb-20">

@@ -19,7 +19,7 @@ const RoadmapSection = ({ id }: { id: string }) => {
   }, []);
 
   return (
-    <div id={id} className=" min-h-screen text-white flex flex-col items-start sm:items-center ">
+    <div id={id} className=" min-h-screen text-white flex flex-col items-start sm:items-center py-[50px] md:pt-[100px] ">
       <h2 data-aos="fade-right" className="text-[40px] sm:text-[64px] font-[700] mb-4">Roadmap</h2>
       <p data-aos="fade-left" className="text-left sm:text-center max-w-5xl mb-12 text-white text-[18px] sm:text-[24px] font-[500]">
         Physio Coin is committed to creating a reliable infrastructure that allows individuals and enterprises to transact, build, and grow confidently in the decentralized economy.

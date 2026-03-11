@@ -33,7 +33,7 @@ export default function AnimatedBorderTrail({
   return (
     <div
       {...props}
-      className={cn("relative  transition-all duration-300 ease-in-out transform hover:scale-100 hover:shadow-lg hover:shadow-[#2865FF]/50  h-fit w-fit overflow-hidden rounded-[40px] bg-transparent p-[1px]", className)}
+      className={cn("relative  transition-all duration-300 ease-in-out transform hover:scale-100 hover:shadow-lg hover:shadow-[#008000]/50  h-fit w-fit overflow-hidden rounded-[40px] bg-transparent p-[1px]", className)}
     >
       <div
         className="absolute inset-0 h-full w-full animate-trail"
@@ -45,7 +45,7 @@ export default function AnimatedBorderTrail({
       />
       <div
         className={cn(
-          "relative h-full w-full hover:shadow-lg hover:shadow-[#2865FF]/50  overflow-hidden rounded-[40px] bg-transparent",
+          "relative h-full w-full hover:shadow-lg hover:shadow-[#008000]/50  overflow-hidden rounded-[40px] bg-transparent",
           contentClassName,
         )}
       >
