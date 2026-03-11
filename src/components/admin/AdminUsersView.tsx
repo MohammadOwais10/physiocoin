@@ -15,17 +15,22 @@ export default function AdminUsersView() {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search, 400);
 
-  // paginate() returns: { currentPage, totalPages, totalItems, itemsPerPage, data[] }
+  // Fetch all users at once, then handle pagination client-side
   const { data, isLoading, error } = useQuery({
-    queryKey: ['admin', 'users', page, debouncedSearch],
-    queryFn: () => adminService.getUsers(page, 20, debouncedSearch || undefined),
+    queryKey: ['admin', 'users', 'all'],
+    queryFn: () => adminService.getUsers(1, 10000, debouncedSearch || undefined), // Get all users
     staleTime: 30_000,
     retry: 1,
   });
 
-  const users: AdminUserItem[] = data?.data ?? [];
-  const totalItems = data?.totalItems ?? 0;
-  const totalPages = data?.totalPages ?? 1;
+  const allUsers: AdminUserItem[] = data?.data ?? [];
+  const totalItems = allUsers.length;
+  const totalPages = Math.ceil(totalItems / 10) || 1;
+  
+  // Client-side pagination: slice the allUsers array
+  const startIndex = (page - 1) * 10;
+  const endIndex = startIndex + 10;
+  const users = allUsers.slice(startIndex, endIndex);
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
@@ -69,15 +74,15 @@ export default function AdminUsersView() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[640px]">
-              <thead className="border-b border-emerald-500/20 text-gray-400 text-xs uppercase">
+              <thead className="border-b border-emerald-500/20 text-gray-400 text-xs uppercase bg-emerald-800/10">
                 <tr>
-                  <th className="px-4 py-3 text-left">User</th>
-                  <th className="px-4 py-3 text-left">Referral Code</th>
-                  <th className="px-4 py-3 text-left">Package</th>
-                  <th className="px-4 py-3 text-right">Investment</th>
-                  <th className="px-4 py-3 text-center">Status</th>
-                  <th className="px-4 py-3 text-right">Joined</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-4 text-left">User</th>
+                  <th className="px-4 py-4 text-left">Referral Code</th>
+                  <th className="px-4 py-4 text-left">Package</th>
+                  <th className="px-4 py-4 text-right">Investment</th>
+                  <th className="px-4 py-4 text-center">Status</th>
+                  <th className="px-4 py-4 text-right">Joined</th>
+                  <th className="px-4 py-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-emerald-500/10">
@@ -97,12 +102,12 @@ export default function AdminUsersView() {
                     <td className="px-4 py-3 text-center">
                       <span
                         className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
-                          u.packageStatus === 'active'
+                          u.isEmailVerified === true
                             ? 'bg-emerald-500/10 text-emerald-400'
                             : 'bg-gray-500/10 text-gray-400'
                         }`}
                       >
-                        {u.packageStatus ?? 'inactive'}
+                        {u.isEmailVerified ? 'Verified' : 'Not Verified'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right text-gray-400 text-xs">

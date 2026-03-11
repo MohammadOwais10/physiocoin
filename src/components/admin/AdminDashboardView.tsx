@@ -372,11 +372,11 @@ export default function AdminDashboardView() {
                     <td className="px-4 py-3 text-right">
                       <span className={cn(
                         'inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium',
-                        u.isActive
+                        u.isEmailVerified
                           ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
                           : 'bg-red-500/10    text-red-400    border-red-500/20',
                       )}>
-                        {u.isActive ? 'Active' : 'Inactive'}
+                        {u.isEmailVerified ? 'Verified' : 'Not Verified'}
                       </span>
                     </td>
                     <td className="px-5 py-3 text-right text-[11px] text-gray-500">
@@ -397,8 +397,8 @@ export default function AdminDashboardView() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
               { label: 'Total Investment', value: `$${(d.investment.total ?? 0).toLocaleString()}`,   sub: 'All-time USDT',           icon: <DollarSign size={16} /> },
-              { label: 'Active Users',      value: `${(d.users?.active ?? 0).toLocaleString()}`,      sub: 'Currently active',        icon: <TrendingUp size={16} /> },
-              { label: 'Avg per User',     value: d?.users?.total
+              { label: 'No. Investors',      value: `${(d.users?.active ?? 0).toLocaleString()}`,      sub: 'Currently active',        icon: <TrendingUp size={16} /> },
+              { label: 'Avg per Investor',     value: d?.users?.total
                   ? `$${Math.round((d.investment.total ?? 0) / d.users.total).toLocaleString()}`
                   : '$0',                                                                               sub: 'Per registered user',    icon: <Users size={16} />     },
             ].map((s) => (

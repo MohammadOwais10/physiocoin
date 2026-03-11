@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -7,7 +8,7 @@ import { format } from 'date-fns';
 import {
   ArrowLeft, User, GitBranch, Layers, Play, Loader2,
   AlertTriangle, ShieldCheck, Mail, Calendar, DollarSign,
-  Package, Hash, CheckCircle2, XCircle, Clock,
+  Package, Hash, CheckCircle2, XCircle, Clock, ChevronDown,
 } from 'lucide-react';
 import { cn } from '@/lib';
 import { adminService } from '@/services/admin.service';
@@ -28,42 +29,143 @@ interface PairLog {
 }
 
 interface MLMNode {
-  id?: string; _id?: string; name?: string; email?: string;
-  investment?: number; level?: number;
-  left?: MLMNode | null; right?: MLMNode | null;
+  id?: string; _id?: string;
+  email?: string; referralCode?: string;
+  firstName?: string; lastName?: string;
+  package?: string; investmentAmount?: number;
+  children?: MLMNode[];
+}
+
+/* ── Tree design tokens (mirrors BinaryTreeView) ── */
+const TREE_DEPTH_CONFIG = [
+  { border: 'border-emerald-500',    bg: 'bg-emerald-500/10', accent: 'bg-emerald-500',    avatar: 'bg-emerald-500/25 text-emerald-200 border-emerald-500/60', badge: 'bg-emerald-500 text-white',          line: 'bg-emerald-500/60', dot: 'bg-emerald-400' },
+  { border: 'border-sky-400/70',     bg: 'bg-sky-500/10',     accent: 'bg-sky-400',        avatar: 'bg-sky-500/20 text-sky-200 border-sky-400/50',            badge: 'bg-sky-500/25 text-sky-300',         line: 'bg-sky-500/50',     dot: 'bg-sky-400'     },
+  { border: 'border-violet-400/60',  bg: 'bg-violet-500/10',  accent: 'bg-violet-400',     avatar: 'bg-violet-500/20 text-violet-200 border-violet-400/50',   badge: 'bg-violet-500/20 text-violet-300',   line: 'bg-violet-500/40',  dot: 'bg-violet-400'  },
+  { border: 'border-amber-400/50',   bg: 'bg-amber-500/10',   accent: 'bg-amber-400',      avatar: 'bg-amber-500/20 text-amber-200 border-amber-400/40',      badge: 'bg-amber-500/20 text-amber-300',     line: 'bg-amber-500/35',   dot: 'bg-amber-400'   },
+];
+
+function treeInitials(str: string): string {
+  const base = str.includes('@') ? str.split('@')[0] : str;
+  return base.split(/[\s._-]+/).map((w) => w[0]?.toUpperCase() ?? '').filter(Boolean).join('').slice(0, 2) || '?';
+}
+
+function nodeName(node: MLMNode): string {
+  return [node.firstName, node.lastName].filter(Boolean).join(' ') || node.email?.split('@')[0] || 'Unknown';
+}
+
+function TreeEmptySlot({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-white/10 bg-white/[0.015] w-[140px] py-5">
+      <div className="h-10 w-10 rounded-full border border-dashed border-white/15 flex items-center justify-center">
+        <span className="text-white/25 text-xl leading-none font-light">+</span>
+      </div>
+      <div className="text-center">
+        <p className="text-[10px] font-semibold text-white/25 tracking-wide uppercase">{label}</p>
+        <p className="text-[9px] text-white/15 mt-0.5">Empty Slot</p>
+      </div>
+    </div>
+  );
 }
 
 /* ── Tree Node ── */
+// Backend returns { id, firstName, lastName, email, investmentAmount, children: [] }
+// This is a referral/level tree (multi-ary), not binary left/right.
 function TreeNode({ node, depth = 0 }: { node: MLMNode; depth?: number }) {
-  const hasChildren = node.left || node.right;
+  const [open, setOpen] = useState(depth < 2);
+  const children = node.children ?? [];
+  const hasChildren = children.length > 0;
+  const c = TREE_DEPTH_CONFIG[Math.min(depth, TREE_DEPTH_CONFIG.length - 1)];
+  const name = nodeName(node);
+  const initials = treeInitials(name);
+  const n = children.length;
+
   return (
     <div className="flex flex-col items-center">
-      <div className={cn(
-        'rounded-lg border px-3 py-2 text-center text-xs',
-        depth === 0
-          ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
-          : 'border-emerald-500/25 bg-white/[0.03] text-gray-300',
-      )}>
-        <p className="font-semibold">{node.name || node.email || '—'}</p>
-        {node.investment != null && (
-          <p className="text-[10px] text-gray-500 mt-0.5">${node.investment.toLocaleString()}</p>
+      {/* Node card */}
+      <div
+        onClick={() => hasChildren && setOpen((o) => !o)}
+        className={cn(
+          'relative rounded-xl border-2 p-3 text-center transition-all duration-200 w-[148px] select-none',
+          c.border, c.bg,
+          depth === 0 && 'w-[164px] ring-4 ring-emerald-500/20 shadow-xl shadow-emerald-500/20',
+          hasChildren && 'cursor-pointer hover:brightness-110 active:scale-95',
+        )}
+      >
+        {/* Left accent bar */}
+        <div className={cn('absolute left-0 inset-y-3 w-1 rounded-r-full', c.accent)} />
+
+        {/* Avatar */}
+        <div className={cn(
+          'mx-auto mb-2 rounded-full border-2 flex items-center justify-center font-bold',
+          depth === 0 ? 'h-12 w-12 text-base' : 'h-10 w-10 text-sm',
+          c.avatar,
+        )}>
+          {initials}
+        </div>
+
+        {/* Name */}
+        <p className="text-[11px] font-semibold text-white/90 truncate leading-snug">{name}</p>
+
+        {/* Role badge — inside card */}
+        <div className={cn(
+          'mx-auto mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-widest uppercase',
+          c.badge,
+        )}>
+          {depth === 0 ? '★ ROOT' : `L${depth}`}
+        </div>
+
+        {/* Package */}
+        {node.package && (
+          <div className="mt-1.5 flex items-center justify-center gap-1">
+            <div className={cn('h-1.5 w-1.5 rounded-full', c.dot)} />
+            <span className="text-[10px] text-white/55 capitalize">{node.package}</span>
+          </div>
+        )}
+
+        {/* Investment */}
+        {node.investmentAmount != null && node.investmentAmount > 0 && (
+          <p className="mt-0.5 text-[10px] text-white/30 font-mono">${node.investmentAmount.toLocaleString()}</p>
+        )}
+
+        {/* Child count badge */}
+        {hasChildren && (
+          <div className="mt-2 flex items-center justify-center gap-1">
+            <span className="text-[10px] text-white/30">{n} referral{n !== 1 ? 's' : ''}</span>
+            <ChevronDown
+              size={11}
+              className={cn('text-white/35 transition-transform duration-300', !open && '-rotate-180')}
+            />
+          </div>
         )}
       </div>
-      {hasChildren && (
-        <div className="relative flex gap-6 mt-1 pt-4 before:absolute before:top-0 before:left-1/2 before:h-4 before:w-px before:bg-emerald-500/30">
-          {[node.left, node.right].map((child, i) => (
-            <div key={i} className="flex flex-col items-center relative">
-              <div className={cn('absolute top-0 h-px bg-emerald-500/25', i === 0 ? 'right-0 left-1/2' : 'left-0 right-1/2')} />
-              {child ? (
-                <div className="mt-4"><TreeNode node={child} depth={depth + 1} /></div>
-              ) : (
-                <div className="mt-4 rounded-lg border border-dashed border-emerald-500/15 px-3 py-2 text-[10px] text-gray-600">
-                  {i === 0 ? 'Left' : 'Right'} Empty
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+
+      {/* Connectors + children */}
+      {hasChildren && open && (
+        <>
+          {/* Vertical stem: card → bridge */}
+          <div className={cn('w-0.5 h-10', c.line)} />
+
+          {/* Children row */}
+          <div className="relative flex">
+            {/* Horizontal bridge spans from center of first child to center of last child.
+                Each child is flex-1, so center of child i = (i + 0.5) / n * 100%.
+                left = (0.5/n)*100%, right = (0.5/n)*100% */}
+            {n > 1 && (
+              <div
+                className={cn('absolute top-0 h-0.5 pointer-events-none', c.line)}
+                style={{ left: `${50 / n}%`, right: `${50 / n}%` }}
+              />
+            )}
+
+            {children.map((child, i) => (
+              <div key={child.id ?? i} className="flex-1 flex flex-col items-center min-w-[180px]">
+                {/* Vertical drop: bridge → child */}
+                <div className={cn('w-0.5 h-10', c.line)} />
+                <TreeNode node={child} depth={depth + 1} />
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
@@ -123,9 +225,8 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
   const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email || 'Unknown';
   const ini  = name.slice(0, 2).toUpperCase();
 
-  // MLM tree root
-  const treeData = treeRes?.data as { tree?: MLMNode; levels?: Record<string, unknown> } | undefined;
-  const treeRoot = treeData?.tree ?? (treeRes?.data as MLMNode | undefined);
+  // Backend returns { success, data: { id, firstName, lastName, email, investmentAmount, children: [] } }
+  const treeRoot = treeRes?.data as MLMNode | undefined;
 
   // Pair logs
   const pairsData = pairsRes?.data as { pairs?: PairLog[]; history?: PairLog[] } | PairLog[] | undefined;
@@ -167,12 +268,12 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <span className={cn(
                     'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
-                    u.isActive
+                    u.isEmailVerified
                       ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
                       : 'border-red-500/30 bg-red-500/10 text-red-400',
                   )}>
-                    {u.isActive ? <CheckCircle2 size={9} /> : <XCircle size={9} />}
-                    {u.isActive ? 'Active' : 'Inactive'}
+                    {u.isEmailVerified ? <CheckCircle2 size={9} /> : <XCircle size={9} />}
+                    {u.isEmailVerified ? 'Active' : 'Inactive'}
                   </span>
                   {u.role === 'admin' && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">

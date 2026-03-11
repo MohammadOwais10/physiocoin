@@ -3,74 +3,52 @@ import React, { useEffect, useState } from 'react'
 import { Card } from "@/components/ui/card";
 import ShareModal from '../ui/ShareModal';
 import { Copy, Gift, Icon } from 'lucide-react';
-import { useAccount, useBlockNumber, useReadContracts } from 'wagmi';
 import { toast } from 'sonner';
-import { sortAddress } from '@/utils';
-import { contractConfig } from '@/constants/contract';
-import { useAppKitNetwork } from '@reown/appkit/react';
-import { Address, formatEther, parseEther } from "viem";
+import { useQuery } from '@tanstack/react-query';
+import { walletService } from '@/services/wallet.service';
+import { mlmService } from '@/services/mlm.service';
+import { useAuth } from '@/context/AuthContext';
 import Image from "next/image";
-import { useQueryClient } from '@tanstack/react-query';
-export default function ReferralCard({ type }: { type?: string }) {
-  const { chainId } = useAppKitNetwork()
-  const { data: blockNumber } = useBlockNumber({ watch: true });
-  const queryClient = useQueryClient();
 
+export default function ReferralCard({ type }: { type?: string }) {
+  const { isAuthenticated, user } = useAuth();
   const [url, setUrl] = useState("");
   const [url1, setUrl1] = useState("");
 
-  const { address } = useAccount();
+  // Fetch wallet balance for referral earnings
+  const { data: walletData } = useQuery({
+    queryKey: ['wallet', 'balance'],
+    queryFn: () => walletService.getBalance(),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
+
+  // Fetch direct referrals for referral count
+  const { data: directReferralsData } = useQuery({
+    queryKey: ['mlm', 'direct-referrals'],
+    queryFn: () => mlmService.getDirectReferrals(),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
+
   const copyToClipboard = () => {
     navigator.clipboard.writeText(url1).then(() => {
       toast.success("Copied")
-
     });
   };
+
   useEffect(() => {
-
-
-    if (typeof window !== "undefined") {
-      setUrl(`${window.location.host}/?ref=${sortAddress(address || "")}`);
-      setUrl1(`${window.location.host}/?ref=${address}`);
-
+    if (typeof window !== "undefined" && user?.referralCode) {
+      setUrl(`${window.location.host}/signup?ref=${user.referralCode}`);
+      setUrl1(`${window.location.host}/signup?ref=${user.referralCode}`);
     }
-  }, [address]);
+  }, [user]);
 
-  const result = useReadContracts({
-    contracts: [
-
-      {
-        ...contractConfig,
-        functionName: "getReferralRewards",
-        args: [address as Address],
-        chainId: chainId ? Number(chainId) : 97
-      },
-      {
-        ...contractConfig,
-        functionName: 'getReferralsCount',
-        args: [address as Address],
-        chainId: chainId ? Number(chainId) : 97
-
-      },
-      {
-        ...contractConfig,
-        functionName: 'getReferrer',
-        args: [address as Address],
-        chainId: chainId ? Number(chainId) : 97
-      },
-
-
-
-    ],
-  })
-
-  useEffect(() => {
-    queryClient.invalidateQueries({
-      queryKey: result.queryKey,
-    });
-
-  }, [blockNumber, queryClient, result]);
-
+  // Get referral count from backend
+  const referralCount = directReferralsData?.data?.directReferrals?.length || 0;
+  
+  // Get referral earnings from backend (total earnings includes referral earnings)
+  const referralEarnings = walletData?.data?.totalEarnings || 0;
 
   return (
     <div>
@@ -89,7 +67,7 @@ export default function ReferralCard({ type }: { type?: string }) {
               </div>
               <div className="pl-3">
                 <h3 className="text-[20px] font-[400]">Your referrals</h3>
-                <p className="text-[20px] font-[700]">{result?.data?.[1]?.result ? Number(result?.data[1]?.result) : 0}</p>
+                <p className="text-[20px] font-[700]">{referralCount}</p>
               </div>
             </div>
 
@@ -104,7 +82,7 @@ export default function ReferralCard({ type }: { type?: string }) {
               </div>
               <div className="pl-3">
                 <h3 className="text-[20px] font-[400]">Your referral earnings</h3>
-                <p className="text-[20px] font-[700]">{result?.data?.[0]?.result ? Number(formatEther(BigInt(result?.data[0]?.result))).toFixed(2) : 0} Coin</p>
+                <p className="text-[20px] font-[700]">${referralEarnings.toFixed(2)}</p>
               </div>
             </div>
 

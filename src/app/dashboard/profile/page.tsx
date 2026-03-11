@@ -3,30 +3,45 @@
 import ShareModal from "@/components/ui/ShareModal"
 import { CopyInput } from "@/components/ui/copy-input"
 import { sortAddress } from "@/utils"
-import { zeroAddress } from "viem";
 import Image from "next/image";
 import { Copy, Users, Gift, User, Mail, Shield } from "lucide-react"
 import { toast } from "sonner"
 import { useAccount } from "wagmi"
 import { useEffect, useState } from "react"
-import { useReferrer } from "@/hooks/useReferrer"
-import { useReadContracts } from "wagmi"
-import { contractConfig } from "@/constants/contract"
-import { Address, formatEther } from "viem"
-import { useAppKitNetwork } from "@reown/appkit/react"
+import { useQuery } from '@tanstack/react-query'
+import { mlmService } from '@/services/mlm.service'
+import { walletService } from '@/services/wallet.service'
 import copy from "clipboard-copy"
-import { cn } from "@/lib"
 import { useAuth } from "@/context/AuthContext"
 import { useMyPackage } from "@/hooks/useBackendDashboard"
+import type { UserProfile, AuthUser } from "@/types/backend"
+
+// Type guard function
+function isUserProfile(user: UserProfile | AuthUser | null): user is UserProfile {
+  return user !== null && typeof user === 'object' && '_id' in user
+}
 
 export default function ProfilePage() {
   const [url, setUrl] = useState("");
   const [url1, setUrl1] = useState("");
   const { address } = useAccount()
-  const { chainId } = useAppKitNetwork()
-  const { referrer } = useReferrer();
   const { user } = useAuth();
   const { data: pkgData } = useMyPackage();
+
+  // Fetch referral data from backend
+  const { data: directReferralsData } = useQuery({
+    queryKey: ['mlm', 'direct-referrals'],
+    queryFn: () => mlmService.getDirectReferrals(),
+    enabled: !!user,
+    staleTime: 60_000,
+  });
+
+  const { data: walletData } = useQuery({
+    queryKey: ['wallet', 'balance'],
+    queryFn: () => walletService.getBalance(),
+    enabled: !!user,
+    staleTime: 30_000,
+  });
 
   const handleCopy = (item: string | undefined) => {
     copy(item ?? "");
@@ -34,27 +49,17 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      setUrl(`${window.location.host}/?ref=${sortAddress(address || "")}`);
-      setUrl1(`${window.location.host}/?ref=${address}`);
+    if (typeof window !== "undefined" && user?.referralCode) {
+      const referralUrl = `${window.location.host}/signup?ref=${user.referralCode}`;
+      setUrl(referralUrl);
+      setUrl1(referralUrl);
     }
-  }, [address]);
+  }, [user]);
 
-  const statsResult = useReadContracts({
-    contracts: [
-      { ...contractConfig, functionName: "getReferralRewards", args: [address as Address], chainId: chainId ? Number(chainId) : 97 },
-      { ...contractConfig, functionName: "getReferralsCount", args: [address as Address], chainId: chainId ? Number(chainId) : 97 },
-    ],
-  });
+  // Get referral data from backend
+  const referralCount = directReferralsData?.data?.directReferrals?.length || 0;
+  const referralRewards = walletData?.data?.totalEarnings || 0;
 
-  const referralRewards = statsResult.data?.[0]?.result
-    ? Number(formatEther(BigInt(statsResult.data[0].result as bigint))).toFixed(2)
-    : "0.00";
-  const referralCount = statsResult.data?.[1]?.result
-    ? Number(statsResult.data[1].result)
-    : 0;
-
-  const hasReferrer = referrer && referrer !== zeroAddress;
 
   return (
     <>
@@ -91,13 +96,29 @@ export default function ProfilePage() {
                 <p className="text-emerald-400 font-mono font-semibold">{user.referralCode}</p>
               </div>
             </div>
+
+            <div className="flex items-center gap-3">
+              <Mail size={16} className="text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-400">Email Verified</p>
+                <p className={`font-medium ${user.isEmailVerified ? 'text-emerald-400' : 'text-yellow-400'}`}>
+                  {user.isEmailVerified ? 'Verified' : 'Not Verified'}
+                </p>
+              </div>
+            </div>
+           
           </div>
           {pkgData?.data?.user?.package && (
             <div className="mt-4 pt-4 border-t border-emerald-500/20 flex items-center gap-3">
               <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
                 {(pkgData.data.user as { package: string }).package} Package
               </div>
-              <span className="text-xs text-gray-400">
+              {user.packageStatus && (
+                <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
+                  {user.packageStatus}
+                </div>
+              )}
+              <span className="text-xs text-gray-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30">
                 ${((pkgData.data.user as unknown as { totalInvestment?: number }).totalInvestment ?? 0).toLocaleString()} invested
               </span>
             </div>
@@ -122,7 +143,7 @@ export default function ProfilePage() {
           </div>
           <div>
             <p className="text-xs text-gray-400">Referral Rewards</p>
-            <p className="text-xl font-bold text-white">{referralRewards} Coin</p>
+            <p className="text-xl font-bold text-white">${referralRewards.toFixed(2)}</p>
           </div>
         </div>
       </div>
@@ -147,27 +168,34 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Referred by */}
+          
+        
+
+          {/* Package Status */}
           <div>
-            <p className="text-xs text-gray-400 mb-2">Referred by</p>
-            {hasReferrer ? (
-              <div className="flex items-center gap-2">
-                <span className="text-white font-mono text-sm">{sortAddress(referrer)}</span>
-                <button onClick={() => handleCopy(referrer)} className="text-gray-400 hover:text-white transition-colors">
-                  <Copy size={14} />
-                </button>
+            <p className="text-xs text-gray-400 mb-2">Package Status</p>
+            {pkgData?.data?.user?.package ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center gap-2">
+                  <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
+                    {pkgData.data.user.package} Package
+                  </div>
+                </div>
+
               </div>
             ) : (
-              <p className="text-gray-500 text-sm">You were not referred by anyone.</p>
+              <p className="text-gray-500 text-sm">No active package</p>
             )}
           </div>
 
           {/* Referral link */}
           <div>
             <p className="text-xs text-gray-400 mb-2">Your referral link</p>
-            <CopyInput value={url1 || url} />
-            <div className="mt-2">
-              <ShareModal referLink={url1} />
+            <div className="flex">
+              <CopyInput value={url1 || url} />
+              <div className="">
+                <ShareModal referLink={url1} />
+              </div>
             </div>
           </div>
         </div>

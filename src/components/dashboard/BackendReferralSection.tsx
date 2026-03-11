@@ -121,13 +121,12 @@ export default function BackendReferralSection() {
         ) : (
           <div className="rounded-xl border border-emerald-500/20 bg-surface-card overflow-hidden">
             <table className="w-full text-sm">
-              <thead className="border-b border-emerald-500/20 text-gray-400 text-xs uppercase">
+              <thead className="border-b border-emerald-500/20 text-gray-400 text-xs uppercase bg-emerald-800/10">
                 <tr>
-                  <th className="px-4 py-3 text-left">Member</th>
-                  <th className="px-4 py-3 text-left">Package</th>
-                  <th className="px-4 py-3 text-right">Investment</th>
-                  <th className="px-4 py-3 text-right">Status</th>
-                  <th className="px-4 py-3 text-right">Joined</th>
+                  <th className="px-4 py-4 text-left">Member</th>
+                  <th className="px-4 py-4 text-left">Package</th>
+                  <th className="px-4 py-4 text-right">Investment</th>
+                  <th className="px-4 py-4 text-right">Joined</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-emerald-500/10">
@@ -141,11 +140,6 @@ export default function BackendReferralSection() {
                     </td>
                     <td className="px-4 py-3 text-emerald-400 capitalize">{d.package ?? '—'}</td>
                     <td className="px-4 py-3 text-right text-gray-300">${(d.investmentAmount ?? 0).toLocaleString()}</td>
-                    <td className="px-4 py-3 text-right">
-                      <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${d.isActive !== false ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
-                        {d.isActive !== false ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
                     <td className="px-4 py-3 text-right text-gray-400">
                       {d.createdAt ? format(new Date(d.createdAt), 'MMM d, yyyy') : '—'}
                     </td>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Users, GitBranch, TrendingUp, Clock } from 'lucide-react';
+import { Loader2, Users, GitBranch, TrendingUp, Clock, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib';
 import { binaryService } from '@/services/binary.service';
 import { useAuth } from '@/context/AuthContext';
@@ -31,54 +31,133 @@ function normalizeNode(raw: RawNode | null | undefined): BinaryNode | null {
   };
 }
 
+// ── Design tokens per depth level ─────────────────────────────────────────────
+const DEPTH_CONFIG = [
+  { border: 'border-emerald-500',    bg: 'bg-emerald-500/10', accent: 'bg-emerald-500',    avatar: 'bg-emerald-500/25 text-emerald-200 border-emerald-500/60', badge: 'bg-emerald-500 text-white',          line: 'bg-emerald-500/60', dot: 'bg-emerald-400' },
+  { border: 'border-sky-400/70',     bg: 'bg-sky-500/10',     accent: 'bg-sky-400',        avatar: 'bg-sky-500/20 text-sky-200 border-sky-400/50',            badge: 'bg-sky-500/25 text-sky-300',         line: 'bg-sky-500/50',     dot: 'bg-sky-400'     },
+  { border: 'border-violet-400/60',  bg: 'bg-violet-500/10',  accent: 'bg-violet-400',     avatar: 'bg-violet-500/20 text-violet-200 border-violet-400/50',   badge: 'bg-violet-500/20 text-violet-300',   line: 'bg-violet-500/40',  dot: 'bg-violet-400'  },
+  { border: 'border-amber-400/50',   bg: 'bg-amber-500/10',   accent: 'bg-amber-400',      avatar: 'bg-amber-500/20 text-amber-200 border-amber-400/40',      badge: 'bg-amber-500/20 text-amber-300',     line: 'bg-amber-500/35',   dot: 'bg-amber-400'   },
+];
+
+function getInitials(str: string): string {
+  const base = str.includes('@') ? str.split('@')[0] : str;
+  return base.split(/[\s._-]+/).map((w) => w[0]?.toUpperCase() ?? '').filter(Boolean).join('').slice(0, 2) || '?';
+}
+
+function EmptySlot({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-white/10 bg-white/[0.015] w-[140px] py-5">
+      <div className="h-10 w-10 rounded-full border border-dashed border-white/15 flex items-center justify-center">
+        <span className="text-white/25 text-xl leading-none font-light">+</span>
+      </div>
+      <div className="text-center">
+        <p className="text-[10px] font-semibold text-white/25 tracking-wide uppercase">{label}</p>
+        <p className="text-[9px] text-white/15 mt-0.5">Empty Slot</p>
+      </div>
+    </div>
+  );
+}
+
 // ── Tree Node Renderer ─────────────────────────────────────────────────────────
+// Layout principle:
+//   • Each child column is flex-1 (equal width) → left center = 25%, right center = 75%
+//   • Horizontal bridge: absolute left-1/4 right-1/4  (exactly spans the two centers)
+//   • Stems are w-0.5 (2 px) for visibility
+//   • All badges/chevrons are INSIDE the card — no floating elements that clash with lines
 function TreeNode({ node, depth = 0 }: { node: BinaryNode; depth?: number }) {
   const [open, setOpen] = useState(depth < 2);
-  const hasChildren = node.left || node.right;
+  const hasChildren = !!(node.left || node.right);
+
+  const c = DEPTH_CONFIG[Math.min(depth, DEPTH_CONFIG.length - 1)];
+  const initials = getInitials(node.name || node.email || '?');
 
   return (
     <div className="flex flex-col items-center">
-      {/* Node card */}
-      <button
-        onClick={() => setOpen((o) => !o)}
+
+      {/* ── Node card ── */}
+      <div
+        onClick={() => hasChildren && setOpen((o) => !o)}
         className={cn(
-          'rounded-lg border px-4 py-2 text-center transition-all',
-          depth === 0
-            ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400'
-            : 'border-emerald-500/30 bg-surface-card hover:border-emerald-500/60 text-white',
+          'relative rounded-xl border-2 p-3 text-center transition-all duration-200 w-[148px] select-none',
+          c.border, c.bg,
+          depth === 0 && 'w-[164px] ring-4 ring-emerald-500/20 shadow-xl shadow-emerald-500/20',
+          hasChildren && 'cursor-pointer hover:brightness-110 active:scale-95',
         )}
       >
-        <p className="text-xs font-semibold">{node.name || node.email}</p>
-        {node.packageStatus && (
-          <p className="text-[10px] text-emerald-400 capitalize">{node.packageStatus}</p>
-        )}
-        {node.investmentAmount != null && (
-          <p className="text-[10px] text-gray-500">${node.investmentAmount.toLocaleString()}</p>
-        )}
-      </button>
+        {/* Left accent bar */}
+        <div className={cn('absolute left-0 inset-y-3 w-1 rounded-r-full', c.accent)} />
 
-      {/* Branch lines + children */}
-      {hasChildren && open && (
-        <div className="relative flex gap-8 mt-1 pt-4 before:absolute before:top-0 before:left-1/2 before:h-4 before:w-px before:bg-emerald-500/30">
-          {[node.left, node.right].map((child, i) => (
-            <div key={i} className="flex flex-col items-center relative">
-              {/* Horizontal connector */}
-              <div className={cn(
-                'absolute top-0 h-px bg-emerald-500/30',
-                i === 0 ? 'right-0 left-1/2' : 'left-0 right-1/2',
-              )} />
-              {child ? (
-                <div className="mt-4">
-                  <TreeNode node={child} depth={depth + 1} />
-                </div>
-              ) : (
-                <div className="mt-4 rounded-lg border border-dashed border-emerald-500/20 px-4 py-2 text-xs text-gray-600">
-                  {i === 0 ? 'Left' : 'Right'} — Empty
-                </div>
-              )}
-            </div>
-          ))}
+        {/* Avatar */}
+        <div className={cn(
+          'mx-auto mb-2 rounded-full border-2 flex items-center justify-center font-bold',
+          depth === 0 ? 'h-12 w-12 text-base' : 'h-10 w-10 text-sm',
+          c.avatar,
+        )}>
+          {initials}
         </div>
+
+        {/* Name */}
+        <p className="text-[11px] font-semibold text-white/90 truncate leading-snug">
+          {node.name || node.email?.split('@')[0] || 'Unknown'}
+        </p>
+
+        {/* Role badge — inside card, no overflow */}
+        <div className={cn(
+          'mx-auto mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-widest uppercase',
+          c.badge,
+        )}>
+          {depth === 0 ? '★ YOU' : `L${depth}`}
+        </div>
+
+        {/* Package status */}
+        {node.packageStatus && (
+          <div className="mt-1.5 flex items-center justify-center gap-1">
+            <div className={cn('h-1.5 w-1.5 rounded-full', c.dot)} />
+            <span className="text-[10px] text-white/55 capitalize">{node.packageStatus}</span>
+          </div>
+        )}
+
+        {/* Investment */}
+        {node.investmentAmount != null && node.investmentAmount > 0 && (
+          <p className="mt-0.5 text-[10px] text-white/30 font-mono">${node.investmentAmount.toLocaleString()}</p>
+        )}
+
+        {/* Expand / collapse — inside card at bottom, no clash with lines */}
+        {hasChildren && (
+          <div className="mt-2 flex justify-center">
+            <ChevronDown
+              size={13}
+              className={cn('text-white/35 transition-transform duration-300', !open && '-rotate-180')}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* ── Connectors + children ── */}
+      {hasChildren && open && (
+        <>
+          {/* Vertical stem: card → bridge */}
+          <div className={cn('w-0.5 h-10', c.line)} />
+
+          {/* Children row */}
+          <div className="relative flex">
+            {/* Horizontal bridge: left-1/4 → right-1/4 (= center of each flex-1 column) */}
+            <div className={cn('absolute top-0 left-1/4 right-1/4 h-0.5 pointer-events-none', c.line)} />
+
+            {[node.left, node.right].map((child, i) => (
+              /* flex-1 forces equal columns: left center=25%, right center=75% — matches bridge above */
+              <div key={i} className="flex-1 flex flex-col items-center min-w-[180px]">
+                {/* Vertical drop: bridge → child */}
+                <div className={cn('w-0.5 h-10', c.line)} />
+
+                {child
+                  ? <TreeNode node={child} depth={depth + 1} />
+                  : <EmptySlot label={i === 0 ? 'Left' : 'Right'} />
+                }
+              </div>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
@@ -99,6 +178,7 @@ export default function BinaryTreeView() {
     staleTime: 60_000,
   });
 
+  console.log("teamStructureRes",teamStructureRes)
   const { data: matchingRes } = useQuery({
     queryKey: ['binary', 'matching-status'],
     queryFn: () => binaryService.getMatchingStatus(),
@@ -106,6 +186,7 @@ export default function BinaryTreeView() {
     staleTime: 60_000,
   });
 
+  console.log("matchingRes",matchingRes)
   const { data: teamRes, isLoading: teamLoading } = useQuery({
     queryKey: ['binary', 'team-members', teamPage],
     queryFn: () => binaryService.getTeamMembers(teamPage),

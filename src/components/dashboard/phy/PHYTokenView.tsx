@@ -105,6 +105,7 @@ export default function PHYTokenView() {
   // getRewards returns { rewards: [], count, totalUnclaimed } — array is nested under rewards
   const rewards: PHYReward[] = rewardsRes?.data?.rewards ?? [];
 
+  console.log("tokenInfo",tokenInfo)
   return (
     <div className="space-y-6">
       <div>
@@ -114,12 +115,14 @@ export default function PHYTokenView() {
 
       {/* Token info banner */}
       {tokenInfo && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
-            { label: 'Token Price', value: `$${tokenInfo.currentPrice}` },
+            { label: 'Token Name', value: tokenInfo.name || 'PHY Token' },
+            { label: 'Symbol', value: tokenInfo.symbol || 'PHY' },
+            { label: 'Current Price', value: `$${tokenInfo.price || tokenInfo.priceUSD || '0.00'}` },
             { label: 'Market Cap', value: `$${(tokenInfo.marketCap ?? 0).toLocaleString()}` },
-            { label: 'Circulating Supply', value: (tokenInfo.circulatingSupply ?? 0).toLocaleString() },
-            { label: 'Total Supply', value: (tokenInfo.totalSupply ?? 0).toLocaleString() },
+            { label: 'Circulating Supply', value: (Number(tokenInfo.circulatingSupply) ?? 0).toLocaleString() },
+            { label: 'Total Supply', value: (Number(tokenInfo.totalSupply) ?? 0).toLocaleString() },
           ].map((s) => (
             <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4">
               <p className="text-xs text-gray-400">{s.label}</p>
