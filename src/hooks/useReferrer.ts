@@ -11,7 +11,7 @@ export function useReferrer() {
     ...contractConfig,
     functionName: "getReferrer",
     args: [address as Address],
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
     query: { enabled: !!address },
   });
 

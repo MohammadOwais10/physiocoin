@@ -25,7 +25,7 @@ export default function ReferralError({
       </div>
       <button
         onClick={reset}
-        className="rounded-pill border border-brand-blue/50 bg-brand-blue/10 px-6 py-2.5 text-sm font-medium text-brand-blue hover:bg-brand-blue/20 transition-colors"
+        className="rounded-pill border border-emerald-500/50 bg-emerald-500/10 px-6 py-2.5 text-sm font-medium text-emerald-500 hover:bg-emerald-500/20 transition-colors"
       >
         Try again
       </button>

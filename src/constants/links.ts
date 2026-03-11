@@ -1,4 +1,4 @@
-import { Target, LayoutDashboard, Calculator, TrendingUp, Coins, Users, User } from "lucide-react";
+import { LayoutDashboard, Calculator, TrendingUp, Coins, Users, User, ArrowDownToLine, GitBranch, Wallet } from "lucide-react";
 
 export const NAV_LINKS = [
     {
@@ -42,7 +42,12 @@ export const menuItems = [
         name: "Calculator",
         icon: Calculator,
         href: "/dashboard/calculator",
-      },
+    },
+    {
+      name: "Packages",
+      icon: Coins,
+      href: "/dashboard/packages",
+    },
     {
       name: "Earning",
       icon: TrendingUp,
@@ -53,7 +58,21 @@ export const menuItems = [
       icon: Users,
       href: "/dashboard/referral",
     },
-  
+    {
+      name: "Binary Tree",
+      icon: GitBranch,
+      href: "/dashboard/tree",
+    },
+    {
+      name: "PHY Token",
+      icon: Wallet,
+      href: "/dashboard/phy",
+    },
+    {
+      name: "Withdraw",
+      icon: ArrowDownToLine,
+      href: "/dashboard/withdraw",
+    },
     {
       name: "Profile",
       icon: User,

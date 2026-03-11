@@ -35,7 +35,7 @@ export default function Footer() {
   return (
     <div className='sticky bottom-0 w-full pt-10'>
 
-    <div className='grid grid-cols-1 sm:grid-cols-2 items-center'>
+    <div className='grid grid-cols-1 sm:grid-cols-2 items-center bg-black'>
 
         <div>
             <h3 className='text-white text-[14px] sm:text-[17px] font-[400] '>

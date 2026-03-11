@@ -1,13 +1,14 @@
 "use client";
 
 import { cn } from "@/lib";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, LogOut } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { menuItems } from "@/constants/links";
 import { useAppKitAccount } from "@reown/appkit/react";
 import { sortAddress } from "@/utils";
+import { useAuth, getUserDisplayName } from "@/context/AuthContext";
 
 export function Sidebar({
   className,
@@ -19,7 +20,7 @@ export function Sidebar({
   setCollapsed: (v: boolean) => void;
 }) {
   const pathname = usePathname();
-  const { address, isConnected } = useAppKitAccount();
+  const { user, isAuthenticated, logout } = useAuth();
 
   return (
     <div
@@ -32,7 +33,7 @@ export function Sidebar({
       {/* Collapse toggle */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="absolute -right-3.5 top-14 z-50 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-800 shadow-md border border-emerald-500/50 hover:bg-emerald-500/80 transition-colors"
+        className="absolute -right-3.5 top-[7.5rem] z-50 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-800 shadow-md border border-emerald-500/50 hover:bg-emerald-500/80 transition-colors"
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
       >
         <ChevronLeft
@@ -44,7 +45,7 @@ export function Sidebar({
       </button>
 
       {/* Logo */}
-      <div className={cn("flex items-center px-4 py-4 border-b border-green-500/30", collapsed && "justify-center px-2")}>
+      <div className={cn("flex items-center px-4 py-4 pt-20 border-b border-green-500/30", collapsed && "justify-center px-2")}>
         <Image
           src="/images/home/logo.png"
           width={collapsed ? 36 : 40}
@@ -107,23 +108,20 @@ export function Sidebar({
         })}
       </nav>
 
-      {/* Wallet chip at bottom */}
-      <div className={cn("border-t border-surface-border p-3", collapsed && "px-1")}>
-        {isConnected && address ? (
-          <div className={cn("flex items-center gap-2 rounded-badge bg-green-500/10 border border-green-500/30 px-3 py-2", collapsed && "justify-center px-2")}>
-            <div className="h-2 w-2 rounded-full bg-emerald-400 shrink-0 animate-pulse" />
-            {!collapsed && (
-              <span className="text-xs text-white truncate font-mono">{sortAddress(address)}</span>
-            )}
-          </div>
-        ) : (
-          <div className={cn("flex items-center gap-2 rounded-badge bg-white/5 px-3 py-2", collapsed && "justify-center px-2")}>
-            <div className="h-2 w-2 rounded-full bg-gray-500 shrink-0" />
-            {!collapsed && (
-              <span className="text-xs text-gray-500">Not connected</span>
-            )}
-          </div>
-        )}
+      {/* bottom */}
+      <div className={cn("border-t border-emerald-500/30 p-3 space-y-2", collapsed && "px-1")}>
+        {/* Sign out */}
+        <button
+          onClick={logout}
+          title="Sign Out"
+          className={cn(
+            "flex w-full items-center gap-2 rounded-badge px-3 py-2 text-sm text-red-400 hover:bg-red-400/10 transition-colors",
+            collapsed && "justify-center px-2"
+          )}
+        >
+          <LogOut size={16} className="shrink-0" />
+          {!collapsed && <span>Sign Out</span>}
+        </button>
       </div>
     </div>
   );

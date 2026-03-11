@@ -9,7 +9,7 @@ export function useTokenPrice() {
     ...iocConfig,
     functionName: "getSaleTokenPrice",
     args: [1],
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
   });
 
   return {

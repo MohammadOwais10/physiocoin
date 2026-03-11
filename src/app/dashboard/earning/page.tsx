@@ -9,7 +9,8 @@ import { useTokenPrice } from "@/hooks/useTokenPrice";
 import { useContributor } from "@/hooks/useContributor";
 import type { Staker } from "@/types";
 import { cn } from "@/lib";
-import { Coins, TrendingUp } from "lucide-react";
+import { Coins, TrendingUp, DollarSign, Users, GitBranch, BarChart2 } from "lucide-react";
+import { useWalletBalance } from "@/hooks/useBackendDashboard";
 
 interface EarnCardProps {
   title: string;
@@ -48,8 +49,10 @@ export default function EarningPage() {
   const { raw: tokenPriceRaw } = useTokenPrice();
   const { spotVolume } = useContributor();
 
-  const tokenPriceFmt = Number(formatEther(BigInt(tokenPriceRaw)));
+  // Backend earnings (monthly cap is nested inside wallet balance response)
+  const { data: walletData } = useWalletBalance();
 
+  const tokenPriceFmt = Number(formatEther(BigInt(tokenPriceRaw)));
   const spotNum = Number(spotVolume ?? 0);
 
   const stakeTotal = useMemo(() => {
@@ -61,10 +64,10 @@ export default function EarningPage() {
   }, [stakeList]);
 
   const totalEarnings = stakeTotal + spotNum;
+  const stakedAmount = stakerInfo?.amount ? Number(formatEther(stakerInfo.amount)) : 0;
 
-  const stakedAmount = stakerInfo?.amount
-    ? Number(formatEther(stakerInfo.amount))
-    : 0;
+  // Backend data
+  const w = walletData?.data;
 
   return (
     <>
@@ -73,18 +76,85 @@ export default function EarningPage() {
         <p className="text-gray-400 mt-1 text-sm">Track your earnings and rewards.</p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3 mb-8">
-        {/* Stat cards */}
-        <div className="lg:col-span-2 grid sm:grid-cols-2 gap-4">
+      {/* Backend earnings breakdown — uses correct field names from wallet.controller.js */}
+      {w && (
+        <div className="mb-8 space-y-4">
+          <h2 className="text-lg font-semibold text-white">Platform Earnings (USDT)</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <EarnCard
+              title="Total Earnings"
+              amount={`$${(w.totalEarnings ?? 0).toFixed(2)}`}
+              usd={`${((w.totalEarnings ?? 0) / Math.max(tokenPriceFmt, 0.0001)).toFixed(0)} PHY`}
+              icon={<TrendingUp size={18} />}
+              accent="green"
+            />
+            <EarnCard
+              title="Pair Matching"
+              amount={`$${(w.pairMatchingBalance ?? 0).toFixed(2)}`}
+              usd="Binary pairs"
+              icon={<GitBranch size={18} />}
+              accent="green"
+            />
+            <EarnCard
+              title="Other Income"
+              amount={`$${(w.otherIncomesBalance ?? 0).toFixed(2)}`}
+              usd="Referral + Level"
+              icon={<Users size={18} />}
+              accent="green"
+            />
+            <EarnCard
+              title="Withdrawable"
+              amount={`$${(w.withdrawableBalance ?? 0).toFixed(2)}`}
+              usd="Available now"
+              icon={<BarChart2 size={18} />}
+              accent="green"
+            />
+          </div>
+
+          {/* Monthly cap progress — from wallet.data.monthlyCap */}
+          {w.monthlyCap && w.package.monthlyCap > 0 && (
+            <div className="rounded-xl border border-emerald-500/20 bg-surface-card p-5">
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-sm font-medium text-gray-300">Monthly Cap Progress</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-emerald-400 capitalize">{w.package.name}</span>
+                  <span className={`text-xs px-2 py-0.5 rounded-full border ${
+                    w.monthlyCap.status === 'reached'
+                      ? 'border-red-400/30 bg-red-400/10 text-red-400'
+                      : 'border-emerald-400/30 bg-emerald-400/10 text-emerald-400'
+                  }`}>
+                    {w.monthlyCap.status === 'reached' ? 'Cap reached' : 'Available'}
+                  </span>
+                </div>
+              </div>
+              <div className="h-2 rounded-full bg-white/10">
+                <div
+                  className="h-2 rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400 transition-all"
+                  style={{ width: `${Math.min(w.monthlyCap.percentage, 100)}%` }}
+                />
+              </div>
+              <div className="flex justify-between mt-2 text-xs text-gray-400">
+                <span>${w.monthlyCap.used.toLocaleString()} used</span>
+                <span>${w.monthlyCap.limit.toLocaleString()} cap</span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* On-chain earnings */}
+      <div className="mb-8">
+        <h2 className="text-lg font-semibold text-white mb-4">On-Chain Earnings (PHY)</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
           <EarnCard
-            title="Total Earnings"
+            title="Total Chain Earnings"
             amount={`${Number(totalEarnings).toFixed(2)} Coin`}
             usd={`$${(Number(totalEarnings) * tokenPriceFmt).toFixed(2)}`}
             icon={<TrendingUp size={18} />}
             accent="green"
           />
           <EarnCard
-            title="Total Amount"
+            title="Staked Amount"
             amount={`${stakedAmount.toFixed(2)} Coin`}
             usd={`$${(stakedAmount * tokenPriceFmt).toFixed(2)}`}
             icon={<Coins size={18} />}

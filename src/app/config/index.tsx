@@ -1,6 +1,6 @@
 import { cookieStorage, createStorage, http } from "@wagmi/core";
 import { WagmiAdapter } from "@reown/appkit-adapter-wagmi";
-import { AppKitNetwork, bsc } from "@reown/appkit/networks";
+import { AppKitNetwork, bsc, bscTestnet } from "@reown/appkit/networks";
 
 // Get projectId from https://cloud.reown.com
 // export const projectId = process.env.NEXT_PUBLIC_PROJECT_ID
@@ -11,7 +11,7 @@ if (!projectId) {
   throw new Error("Project ID is not defined");
 }
 
-export const networks = [bsc] as [AppKitNetwork, ...AppKitNetwork[]];
+export const networks = [bsc, bscTestnet] as [AppKitNetwork, ...AppKitNetwork[]];
 
 //Set up the Wagmi Adapter (Config)
 export const wagmiAdapter = new WagmiAdapter({
@@ -22,7 +22,8 @@ export const wagmiAdapter = new WagmiAdapter({
   projectId,
   networks,
   transports: {
-    [bsc.id]: http(process.env.NEXT_PUBLIC_BSC_RPC_URL),
+    [bsc.id]:        http(process.env.NEXT_PUBLIC_BSC_RPC_URL),
+    [bscTestnet.id]: http(),
   },
 });
 

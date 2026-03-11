@@ -11,7 +11,7 @@ export function useContributor() {
     ...iocConfig,
     functionName: "user2SaleType2Contributor",
     args: [address as Address, 1],
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
     query: {
       enabled: !!address,
       select(data) {

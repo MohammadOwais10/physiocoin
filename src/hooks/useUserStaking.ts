@@ -12,7 +12,7 @@ export function useUserStaking() {
     ...stakeConfig,
     functionName: "user2Staker",
     args: [address as Address],
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
     query: { enabled: !!address },
   });
 
@@ -20,7 +20,7 @@ export function useUserStaking() {
     ...stakeConfig,
     functionName: "totalStakedLengthForUser",
     args: [address as Address],
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
     query: { enabled: !!address },
   });
 
@@ -28,7 +28,7 @@ export function useUserStaking() {
     ...stakeConfig,
     functionName: "user2StakerList",
     args: [address as Address, BigInt(0), BigInt(totalStakeLength || 0)],
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
     query: { enabled: !!address && totalStakeLength !== undefined },
   });
 

@@ -2,10 +2,11 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createAppKit } from '@reown/appkit/react'
-import { bsc } from '@reown/appkit/networks'
+import { bsc, bscTestnet } from '@reown/appkit/networks'
 import React, { useState, type ReactNode } from 'react'
 import { cookieToInitialState, WagmiProvider, type Config } from 'wagmi'
 import { projectId, wagmiAdapter } from '../config'
+import { AuthProvider } from '@/context/AuthContext'
 
 if (!projectId) {
   throw new Error('Project ID is not defined')
@@ -23,7 +24,7 @@ const metadata = {
 const modal = createAppKit({
   adapters: [wagmiAdapter],
   projectId,
-  networks: [bsc],
+  networks: [bsc, bscTestnet],
   defaultNetwork: bsc,
   metadata: metadata,
   features: {
@@ -41,7 +42,9 @@ function ContextProvider({ children, cookies }: { children: ReactNode; cookies: 
 
   return (
     <WagmiProvider config={wagmiAdapter.wagmiConfig as Config} initialState={initialState}>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>{children}</AuthProvider>
+      </QueryClientProvider>
     </WagmiProvider>
   )
 }

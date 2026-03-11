@@ -9,14 +9,14 @@ export function useStakingTiers() {
   const { data: totalTierLength, isLoading: isTotalLoading } = useReadContract({
     ...stakeConfig,
     functionName: "totalTierLenth",
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
   });
 
   const { data: tiers, isLoading: isTiersLoading, refetch } = useReadContract({
     ...stakeConfig,
     functionName: "getTierList",
     args: [BigInt(0), BigInt(totalTierLength || 0)],
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
     query: { enabled: totalTierLength !== undefined },
   });
 

@@ -125,7 +125,7 @@ const ActionSection = ({ item, index }: { item: Staker; index: number }) => {
     ...stakeConfig,
     functionName: "getTier",
     args: [item?.tierId],
-    chainId: Number(chainId) ?? 56,
+    chainId: chainId ? Number(chainId) : 56,
   });
 
   const handleClaim = async () => {

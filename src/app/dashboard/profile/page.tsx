@@ -5,7 +5,7 @@ import { CopyInput } from "@/components/ui/copy-input"
 import { sortAddress } from "@/utils"
 import { zeroAddress } from "viem";
 import Image from "next/image";
-import { Copy, Users, Gift, User } from "lucide-react"
+import { Copy, Users, Gift, User, Mail, Shield } from "lucide-react"
 import { toast } from "sonner"
 import { useAccount } from "wagmi"
 import { useEffect, useState } from "react"
@@ -16,6 +16,8 @@ import { Address, formatEther } from "viem"
 import { useAppKitNetwork } from "@reown/appkit/react"
 import copy from "clipboard-copy"
 import { cn } from "@/lib"
+import { useAuth } from "@/context/AuthContext"
+import { useMyPackage } from "@/hooks/useBackendDashboard"
 
 export default function ProfilePage() {
   const [url, setUrl] = useState("");
@@ -23,6 +25,8 @@ export default function ProfilePage() {
   const { address } = useAccount()
   const { chainId } = useAppKitNetwork()
   const { referrer } = useReferrer();
+  const { user } = useAuth();
+  const { data: pkgData } = useMyPackage();
 
   const handleCopy = (item: string | undefined) => {
     copy(item ?? "");
@@ -38,8 +42,8 @@ export default function ProfilePage() {
 
   const statsResult = useReadContracts({
     contracts: [
-      { ...contractConfig, functionName: "getReferralRewards", args: [address as Address], chainId: Number(chainId) ?? 97 },
-      { ...contractConfig, functionName: "getReferralsCount", args: [address as Address], chainId: Number(chainId) ?? 97 },
+      { ...contractConfig, functionName: "getReferralRewards", args: [address as Address], chainId: chainId ? Number(chainId) : 97 },
+      { ...contractConfig, functionName: "getReferralsCount", args: [address as Address], chainId: chainId ? Number(chainId) : 97 },
     ],
   });
 
@@ -56,8 +60,50 @@ export default function ProfilePage() {
     <>
       <div className="mb-6">
         <h1 className="text-2xl md:text-4xl text-white font-bold">Profile</h1>
-        <p className="text-gray-400 mt-1 text-sm">Your wallet identity and referral hub.</p>
+        <p className="text-gray-400 mt-1 text-sm">Your account details and referral hub.</p>
       </div>
+
+      {/* Backend user info card */}
+      {user && (
+        <div className="mb-6 rounded-xl border border-emerald-500/20 bg-surface-card p-5">
+          <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2"><Shield size={16} className="text-emerald-400" />Account Info</h2>
+          <div className="grid sm:grid-cols-2 gap-4 text-sm">
+            <div className="flex items-center gap-3">
+              <User size={16} className="text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-400">Full Name</p>
+                <p className="text-white">
+                  {[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Mail size={16} className="text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-400">Email</p>
+                <p className="text-white">{user.email}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Users size={16} className="text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-400">Referral Code</p>
+                <p className="text-emerald-400 font-mono font-semibold">{user.referralCode}</p>
+              </div>
+            </div>
+          </div>
+          {pkgData?.data?.user?.package && (
+            <div className="mt-4 pt-4 border-t border-emerald-500/20 flex items-center gap-3">
+              <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
+                {(pkgData.data.user as { package: string }).package} Package
+              </div>
+              <span className="text-xs text-gray-400">
+                ${((pkgData.data.user as unknown as { totalInvestment?: number }).totalInvestment ?? 0).toLocaleString()} invested
+              </span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Stats row */}
       <div className="grid grid-cols-2 gap-3 mb-6">

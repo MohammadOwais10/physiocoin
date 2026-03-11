@@ -43,20 +43,20 @@ export default function ReferralCard({ type }: { type?: string }) {
         ...contractConfig,
         functionName: "getReferralRewards",
         args: [address as Address],
-        chainId: Number(chainId) ?? 97
+        chainId: chainId ? Number(chainId) : 97
       },
       {
         ...contractConfig,
         functionName: 'getReferralsCount',
         args: [address as Address],
-        chainId: Number(chainId) ?? 97
+        chainId: chainId ? Number(chainId) : 97
 
       },
       {
         ...contractConfig,
         functionName: 'getReferrer',
         args: [address as Address],
-        chainId: Number(chainId) ?? 97
+        chainId: chainId ? Number(chainId) : 97
       },
 
 

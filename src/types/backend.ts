@@ -1,0 +1,428 @@
+/**
+ * TypeScript interfaces that EXACTLY mirror backend API responses.
+ * Each shape was verified against the backend controllers.
+ */
+
+// ─── Auth ────────────────────────────────────────────────────────────────────
+
+/** Shape returned inside data.user from POST /api/auth/login */
+export interface AuthUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  referralCode: string;
+  role: 'user' | 'admin';
+  isEmailVerified: boolean;
+  package?: string;
+  packageStatus?: string;
+}
+
+/** Full user document returned by GET /api/auth/me (data field) */
+export interface UserProfile {
+  _id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  referralCode: string;
+  role: 'user' | 'admin';
+  isEmailVerified: boolean;
+  isActive: boolean;
+  package?: string;
+  packageStatus?: string;
+  investmentAmount?: number;
+  monthlyCap?: number;
+  sponsorId?: { _id: string; email: string; referralCode: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** POST /api/auth/login — response shape */
+export interface LoginResponse {
+  success: boolean;
+  message: string;
+  data: {
+    token: string;
+    user: AuthUser;
+  };
+}
+
+/** POST /api/auth/signup — response shape */
+export interface SignupResponse {
+  success: boolean;
+  message: string;
+  data: {
+    userId: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    referralCode: string;
+  };
+}
+
+/** POST /api/auth/verify-otp — response shape (NO token, user must login) */
+export interface VerifyOTPResponse {
+  success: boolean;
+  message: string;
+  data: {
+    userId: string;
+    email: string;
+    isEmailVerified: boolean;
+  };
+}
+
+/** GET /api/auth/me — response shape */
+export interface GetProfileResponse {
+  success: boolean;
+  data: UserProfile;
+}
+
+export interface SignupPayload {
+  firstName: string;
+  lastName?: string;
+  email: string;
+  password: string;
+  referralCode?: string;
+}
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface OTPPayload {
+  email: string;
+  otp: string;
+}
+
+// ─── Packages ─────────────────────────────────────────────────────────────────
+
+/** GET /api/packages — data field is Record<PackageName, { min, max, monthlyCap }> */
+export interface PackageConfig {
+  min: number;
+  max: number;
+  monthlyCap: number;
+}
+
+export type PackagesData = Record<string, PackageConfig>;
+
+export interface GetPackagesResponse {
+  success: boolean;
+  data: PackagesData;
+}
+
+/** Nested user object inside GET /api/packages/my-package */
+export interface MyPackageUser {
+  package: string;
+  totalInvestment: number;
+  monthlyCap: number;
+  packageStatus: string;
+  purchaseDate: string | null;
+}
+
+/** GET /api/packages/my-package — data field */
+export interface UserPackageResponse {
+  user: MyPackageUser;
+  investments: { totalAmount: number; count: number };
+  rewards: Record<string, unknown>;
+}
+
+export interface GetMyPackageResponse {
+  success: boolean;
+  data: UserPackageResponse;
+}
+
+/** POST /api/packages/buy — payload */
+export interface PackagePurchasePayload {
+  packageType: string;
+  txHash: string;
+  tokenContract: string;
+  senderAddress: string;
+}
+
+// ─── Wallet ───────────────────────────────────────────────────────────────────
+
+/** GET /api/wallet/balance — data field (verified against wallet.controller.js) */
+export interface WalletBalance {
+  totalEarnings: number;
+  withdrawableBalance: number;
+  rewardBalance: number;
+  pairMatchingBalance: number;
+  otherIncomesBalance: number;
+  pendingWithdrawable: number;
+  monthlyCap: {
+    limit: number;
+    used: number;
+    remaining: number;
+    percentage: number;
+    status: 'available' | 'reached' | 'no_package' | 'upgrade_required';
+  };
+  package: {
+    name: string;
+    monthlyCap: number;
+    status: string;
+  };
+  lastMonthlyReset?: string;
+  currentMonth?: string;
+  hasPackage: boolean;
+  needsUpgrade: boolean;
+}
+
+export interface GetWalletBalanceResponse {
+  success: boolean;
+  data: WalletBalance;
+}
+
+export interface WalletHistoryItem {
+  _id: string;
+  type: string;
+  amount: number;
+  description?: string;
+  status: string;
+  createdAt: string;
+  fromUser?: string;
+  toUser?: string;
+  txHash?: string;
+}
+
+export interface GetWalletHistoryResponse {
+  success: boolean;
+  data: WalletHistoryItem[];
+}
+
+// ─── Withdrawal ───────────────────────────────────────────────────────────────
+
+/** Item shape from GET /api/withdraw/history data[] */
+export interface WithdrawalItem {
+  _id: string;
+  userId: string;
+  amount: number;
+  walletAddress: string;
+  status: 'pending' | 'approved' | 'rejected' | 'processing' | 'completed';
+  notes?: string;
+  createdAt: string;
+  processedAt?: string;
+  processedBy?: string;
+  txHash?: string;
+}
+
+export interface GetWithdrawHistoryResponse {
+  success: boolean;
+  count: number;
+  data: WithdrawalItem[];
+}
+
+export interface WithdrawRequestPayload {
+  amount: number;
+  walletAddress: string;
+}
+
+// ─── Admin ────────────────────────────────────────────────────────────────────
+
+/** GET /api/admin/dashboard — data field (verified against admin.controller.js) */
+export interface AdminDashboardData {
+  users: { total: number; active: number; inactive: number };
+  wallets: Record<string, unknown>;
+  transactions: { total: number; pending: number; confirmed: number };
+  withdrawals: { total: number; pending: number; approved: number; rejected: number };
+  investment: { total: number };
+}
+
+export interface GetAdminDashboardResponse {
+  success: boolean;
+  data: AdminDashboardData;
+}
+
+/** paginate() utility returns this shape, spread into response */
+export interface PaginatedResponse<T> {
+  success: boolean;
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  itemsPerPage: number;
+  data: T[];
+  previousPage?: number;
+  nextPage?: number;
+}
+
+/** User document shape returned from GET /api/admin/users */
+export interface AdminUserItem {
+  _id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  referralCode: string;
+  role: string;
+  isEmailVerified: boolean;
+  isActive: boolean;
+  package?: string;
+  packageStatus?: string;
+  investmentAmount?: number;
+  monthlyCap?: number;
+  sponsorId?: { _id: string; email: string; referralCode: string } | null;
+  createdAt: string;
+}
+
+/** Withdrawal item from GET /api/admin/withdrawals — userId is populated */
+export interface AdminWithdrawalItem {
+  _id: string;
+  userId: { _id: string; email: string; firstName: string; lastName: string; referralCode: string } | string;
+  amount: number;
+  walletAddress: string;
+  status: string;
+  notes?: string;
+  createdAt: string;
+  processedAt?: string;
+  processedBy?: { _id: string; email: string } | null;
+  txHash?: string;
+}
+
+/** Transaction item from GET /api/admin/transactions — userId is populated */
+export interface AdminTransactionItem {
+  _id: string;
+  userId: { _id: string; email: string; referralCode: string } | string;
+  txHash?: string;
+  amount: number;
+  packageType?: string;
+  status: string;
+  type: string;
+  createdAt: string;
+}
+
+// ─── MLM ──────────────────────────────────────────────────────────────────────
+
+export interface MLMLevelData {
+  level: number;
+  members: number;
+  totalInvestment: number;
+  earnings: number;
+  users?: MLMMember[];
+}
+
+export interface MLMMember {
+  _id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  referralCode: string;
+  package?: string;
+  investmentAmount?: number;
+  createdAt: string;
+}
+
+/** Alias kept for backward compat */
+export type MLMLevel = MLMLevelData;
+
+export interface DirectReferral {
+  _id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  referralCode: string;
+  package?: string;
+  investmentAmount?: number;
+  isActive?: boolean;
+  createdAt: string;
+}
+
+// ─── Binary Tree ──────────────────────────────────────────────────────────────
+
+/** Node shape returned by BinaryTreeService (name = fullName || email) */
+export interface BinaryNode {
+  _id: string;
+  name?: string;
+  email: string;
+  firstName?: string;
+  lastName?: string;
+  referralCode?: string;
+  packageStatus?: string;
+  investmentAmount?: number;
+  position?: 'left' | 'right';
+  left?: BinaryNode | null;
+  right?: BinaryNode | null;
+}
+
+/** Shape of each item from GET /api/binary/team-members */
+export interface TeamMember {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  investmentAmount?: number;
+  packageStatus?: string;
+  pairPosition?: string;
+  createdAt: string;
+}
+
+/** Shape of each item from GET /api/binary/pair-history */
+export interface PairHistoryItem {
+  pairNumber: number;
+  rewardEarned: number;
+  timestamp: string;
+  leftVolume: number;
+  rightVolume: number;
+  carryForwardLeft: number;
+  carryForwardRight: number;
+}
+
+/** GET /api/binary/matching-status */
+export interface BinaryMatchingStatus {
+  leftBusiness: number;
+  rightBusiness: number;
+  pairsCompleted: number;
+  leftRemaining: number;
+  rightRemaining: number;
+  nextPairLeftRequired: number;
+  nextPairRightRequired: number;
+  carryForwardLeft: number;
+  carryForwardRight: number;
+  totalPairsMatched: number;
+  totalRewardsEarned: number;
+}
+
+/** GET /api/binary/team */
+export interface BinaryTeamStats {
+  totalMembers: number;
+  totalInvestment: number;
+  leftTeamSize: number;
+  rightTeamSize: number;
+  leftTeamInvestment: number;
+  rightTeamInvestment: number;
+}
+
+// ─── PHY Token ────────────────────────────────────────────────────────────────
+
+export interface PHYStake {
+  _id: string;
+  amount: number;
+  stakedAt: string;
+  unlockAt: string;
+  rewardRate: number;
+  totalRewardEarned: number;
+  isActive: boolean;
+  autoRestake: boolean;
+  nextRewardAt?: string;
+}
+
+export interface PHYReward {
+  _id: string;
+  stakeId: string;
+  amount: number;
+  rewardedAt: string;
+  status: 'claimed' | 'unclaimed';
+}
+
+export interface PHYBuyPayload {
+  amount: number;
+  txHash: string;
+  walletAddress: string;
+}
+
+export interface PHYStakePayload {
+  amount: number;
+}
+
+export interface PHYWithdrawPayload {
+  amount: number;
+  walletAddress: string;
+}
