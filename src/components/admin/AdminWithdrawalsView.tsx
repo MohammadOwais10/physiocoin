@@ -23,6 +23,7 @@ export default function AdminWithdrawalsView() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<'pending' | 'all'>('pending');
   const [allPage, setAllPage] = useState(1);
+  const PAGE_SIZE = 20;
 
   // Rejection dialog state
   const [rejectTarget, setRejectTarget] = useState<string | null>(null);
@@ -37,10 +38,10 @@ export default function AdminWithdrawalsView() {
     enabled: tab === 'pending',
   });
 
-  // All withdrawals from /admin/withdrawals
+  // All withdrawals — fetch everything at once (backend paginate() bug: totalPages always 1)
   const { data: allRes, isLoading: allLoading, error: allError } = useQuery({
-    queryKey: ['admin', 'withdrawals', 'all', allPage],
-    queryFn: () => adminService.getWithdrawals(allPage, 20),
+    queryKey: ['admin', 'withdrawals', 'all'],
+    queryFn: () => adminService.getWithdrawals(1, 10000),
     staleTime: 30_000,
     retry: 1,
     enabled: tab === 'all',
@@ -73,8 +74,9 @@ export default function AdminWithdrawalsView() {
   });
 
   const pendingList = (pendingRes?.data ?? []) as AdminWithdrawalItem[];
-  const allList = (allRes?.data ?? []) as AdminWithdrawalItem[];
-  const allTotalPages = allRes?.totalPages ?? 1;
+  const allListFull = (allRes?.data ?? []) as AdminWithdrawalItem[];
+  const allTotalPages = Math.ceil(allListFull.length / PAGE_SIZE) || 1;
+  const allList = allListFull.slice((allPage - 1) * PAGE_SIZE, allPage * PAGE_SIZE);
 
   const isLoading = tab === 'pending' ? pendingLoading : allLoading;
   const error = tab === 'pending' ? pendingError : allError;

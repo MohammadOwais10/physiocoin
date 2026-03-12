@@ -105,7 +105,6 @@ export default function PHYTokenView() {
   // getRewards returns { rewards: [], count, totalUnclaimed } — array is nested under rewards
   const rewards: PHYReward[] = rewardsRes?.data?.rewards ?? [];
 
-  console.log("tokenInfo",tokenInfo)
   return (
     <div className="space-y-6">
       <div>

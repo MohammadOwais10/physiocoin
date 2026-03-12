@@ -17,7 +17,7 @@ export default function AdminUsersView() {
 
   // Fetch all users at once, then handle pagination client-side
   const { data, isLoading, error } = useQuery({
-    queryKey: ['admin', 'users', 'all'],
+    queryKey: ['admin', 'users', 'all', debouncedSearch],
     queryFn: () => adminService.getUsers(1, 10000, debouncedSearch || undefined), // Get all users
     staleTime: 30_000,
     retry: 1,

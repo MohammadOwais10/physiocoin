@@ -8,7 +8,7 @@ import { format } from 'date-fns';
 import {
   ArrowLeft, User, GitBranch, Layers, Play, Loader2,
   AlertTriangle, ShieldCheck, Mail, Calendar, DollarSign,
-  Package, Hash, CheckCircle2, XCircle, Clock, ChevronDown,
+  Package, Hash, CheckCircle2, XCircle, ChevronDown,
 } from 'lucide-react';
 import { cn } from '@/lib';
 import { adminService } from '@/services/admin.service';
@@ -24,7 +24,8 @@ interface UserDetail {
 }
 
 interface PairLog {
-  pairNumber: number; rewardEarned: number; timestamp: string;
+  matchedPairs: number; totalReward: number;
+  month: number; year: number;
   leftVolume: number; rightVolume: number;
 }
 
@@ -229,12 +230,9 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
   const treeRoot = treeRes?.data as MLMNode | undefined;
 
   // Pair logs
-  const pairsData = pairsRes?.data as { pairs?: PairLog[]; history?: PairLog[] } | PairLog[] | undefined;
-  const pairs: PairLog[] = Array.isArray(pairsData)
-    ? pairsData
-    : (pairsData as { pairs?: PairLog[]; history?: PairLog[] })?.pairs
-      ?? (pairsData as { pairs?: PairLog[]; history?: PairLog[] })?.history
-      ?? [];
+  // Backend getPairLogs returns { success, data: { history: [...], totalPairsMatched, totalRewardsEarned } }
+  const pairsData = pairsRes?.data as { history?: PairLog[] } | null | undefined;
+  const pairs: PairLog[] = pairsData?.history ?? [];
 
   return (
     <div className="space-y-6">
@@ -364,23 +362,23 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
           <table className="w-full text-sm">
             <thead className="bg-emerald-500/[0.04] border-b border-emerald-500/20">
               <tr>
-                <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Pair #</th>
+                <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Period</th>
                 <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Left Vol</th>
                 <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Right Vol</th>
+                <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Pairs</th>
                 <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Reward</th>
-                <th className="px-5 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase flex items-center justify-end gap-1"><Clock size={10} /> Date</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-emerald-500/10">
               {pairs.map((p, i) => (
                 <tr key={i} className="hover:bg-emerald-500/[0.03] transition-colors">
-                  <td className="px-5 py-3 text-gray-300 text-xs font-mono">#{p.pairNumber}</td>
+                  <td className="px-5 py-3 text-gray-300 text-xs font-mono">
+                    {p.month}/{p.year}
+                  </td>
                   <td className="px-4 py-3 text-right text-xs text-gray-300">${(p.leftVolume ?? 0).toLocaleString()}</td>
                   <td className="px-4 py-3 text-right text-xs text-gray-300">${(p.rightVolume ?? 0).toLocaleString()}</td>
-                  <td className="px-4 py-3 text-right text-sm font-bold text-emerald-400">${(p.rewardEarned ?? 0).toLocaleString()}</td>
-                  <td className="px-5 py-3 text-right text-[11px] text-gray-500">
-                    {p.timestamp ? format(new Date(p.timestamp), 'MMM d, yyyy HH:mm') : '—'}
-                  </td>
+                  <td className="px-4 py-3 text-right text-xs text-gray-300">{p.matchedPairs ?? 0}</td>
+                  <td className="px-4 py-3 text-right text-sm font-bold text-emerald-400">${(p.totalReward ?? 0).toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>

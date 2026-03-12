@@ -412,17 +412,26 @@ export interface PHYReward {
   status: 'claimed' | 'unclaimed';
 }
 
-export interface PHYBuyPayload {
+/** POST /phy/buy-from-balance — buy using internal wallet balance */
+export interface PHYBuyFromBalancePayload {
+  amount?: number;
+  useFullBalance?: boolean;
+}
+
+/** POST /phy/buy-from-usdt — buy using external USDT transaction */
+export interface PHYBuyWithUSDTPayload {
+  transactionHash: string;
   amount: number;
-  txHash: string;
-  walletAddress: string;
 }
 
 export interface PHYStakePayload {
   amount: number;
+  lockPeriod?: number;
+  autoRestake?: boolean;
 }
 
 export interface PHYWithdrawPayload {
   amount: number;
   walletAddress: string;
+  withdrawalType?: 'balance' | 'rewards';
 }

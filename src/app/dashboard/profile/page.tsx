@@ -113,11 +113,11 @@ export default function ProfilePage() {
               <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
                 {(pkgData.data.user as { package: string }).package} Package
               </div>
-              {user.packageStatus && (
+              {/* {user.packageStatus && (
                 <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
                   {user.packageStatus}
                 </div>
-              )}
+              )} */}
               <span className="text-xs text-gray-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30">
                 ${((pkgData.data.user as unknown as { totalInvestment?: number }).totalInvestment ?? 0).toLocaleString()} invested
               </span>

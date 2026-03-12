@@ -8,20 +8,23 @@ import { getApiError } from '@/lib/api';
 import type { AdminTransactionItem } from '@/types/backend';
 import { format } from 'date-fns';
 
+const PAGE_SIZE = 20;
+
 export default function AdminTransactionsView() {
   const [page, setPage] = useState(1);
 
-  // paginate() returns: { currentPage, totalPages, totalItems, itemsPerPage, data[] }
+  // Fetch all at once — backend paginate() bug causes totalPages to always be 1
   const { data, isLoading, error } = useQuery({
-    queryKey: ['admin', 'transactions', page],
-    queryFn: () => adminService.getTransactions(page),
+    queryKey: ['admin', 'transactions', 'all'],
+    queryFn: () => adminService.getTransactions(1, 10000),
     staleTime: 30_000,
     retry: 1,
   });
 
-  const transactions: AdminTransactionItem[] = data?.data ?? [];
-  const totalPages = data?.totalPages ?? 1;
-  const totalItems = data?.totalItems ?? 0;
+  const allTransactions: AdminTransactionItem[] = data?.data ?? [];
+  const totalItems = allTransactions.length;
+  const totalPages = Math.ceil(totalItems / PAGE_SIZE) || 1;
+  const transactions = allTransactions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const getUserLabel = (item: AdminTransactionItem) => {
     const u = item.userId;
