@@ -325,6 +325,69 @@ export interface DirectReferral {
   createdAt: string;
 }
 
+/** Direct pair user info from MLM pairs API */
+export interface DirectPairUser {
+  _id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  investmentAmount: number;
+  fullName: string;
+  id: string;
+}
+
+/** Direct pair data from MLM pairs API */
+export interface DirectPair {
+  pairNumber: number;
+  leftUser?: DirectPairUser;
+  rightUser?: DirectPairUser;
+  individualBusiness: {
+    left: number;
+    right: number;
+  };
+  totalBusiness: {
+    left: number;
+    right: number;
+  };
+  carryForwardFromPrevious: {
+    left: number;
+    right: number;
+  };
+  pairsMatched: number;
+  carryForwardFromThisPair: {
+    left: number;
+    right: number;
+  };
+  canMatch: boolean;
+  remainingForNextPair: {
+    left: number;
+    right: number;
+  };
+}
+
+/** Current month data from MLM pairs API */
+export interface CurrentMonthPairs {
+  leftVolume: number;
+  rightVolume: number;
+  matchedPairs: number;
+  carryForwardLeft: number;
+  carryForwardRight: number;
+}
+
+/** Response from GET /mlm/pairs */
+export interface GetPairsResponse {
+  success: boolean;
+  message: string;
+  data: {
+    debug?: string;
+    currentMonth?: CurrentMonthPairs;
+    history?: unknown[];
+    totalPairsMatched: number;
+    totalRewardsEarned: number;
+    directPairs: DirectPair[];
+  };
+}
+
 // ─── Binary Tree ──────────────────────────────────────────────────────────────
 
 /** Node shape returned by BinaryTreeService (name = fullName || email) */

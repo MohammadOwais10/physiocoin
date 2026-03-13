@@ -9,6 +9,7 @@ import {
 import { cn } from '@/lib';
 import { mlmService } from '@/services/mlm.service';
 import { useAuth } from '@/context/AuthContext';
+import type { DirectPair, DirectPairUser, CurrentMonthPairs } from '@/types/backend';
 
 // ── Design tokens per depth ────────────────────────────────────────────────────
 const DEPTH_CONFIG = [
@@ -50,24 +51,10 @@ interface LevelData {
   potentialIncome: number;
 }
 
-interface DirectPair {
-  pairNumber: number;
-  leftUser?: { firstName?: string; lastName?: string; email?: string; investmentAmount?: number };
-  rightUser?: { firstName?: string; lastName?: string; email?: string; investmentAmount?: number };
-  leftBusiness: number;
-  rightBusiness: number;
-  canMatch: boolean;
-  remainingForNextPair: { left: number; right: number };
-}
-
 interface PairsData {
-  currentMonth?: {
-    leftVolume: number;
-    rightVolume: number;
-    matchedPairs: number;
-    carryForwardLeft: number;
-    carryForwardRight: number;
-  };
+  debug?: string;
+  currentMonth?: CurrentMonthPairs;
+  history?: unknown[];
   totalPairsMatched: number;
   totalRewardsEarned: number;
   directPairs: DirectPair[];
@@ -269,7 +256,7 @@ function LevelsView({ data }: { data: Record<string, LevelData> }) {
 function PairsView({ data }: { data: PairsData }) {
   const cm = data.currentMonth;
 
-  const pairUserLabel = (u?: DirectPair['leftUser']) => {
+  const pairUserLabel = (u?: DirectPairUser) => {
     if (!u) return '—';
     const name = [u.firstName, u.lastName].filter(Boolean).join(' ');
     return name || u.email?.split('@')[0] || '—';
@@ -345,7 +332,7 @@ function PairsView({ data }: { data: PairsData }) {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right text-xs text-gray-300">
-                      ${(p.leftBusiness ?? 0).toLocaleString()}
+                      ${(p.totalBusiness?.left ?? 0).toLocaleString()}
                     </td>
                     <td className="px-4 py-3">
                       <p className="text-xs font-medium text-gray-200">{pairUserLabel(p.rightUser)}</p>
@@ -354,7 +341,7 @@ function PairsView({ data }: { data: PairsData }) {
                       )}
                     </td>
                     <td className="px-4 py-3 text-right text-xs text-gray-300">
-                      ${(p.rightBusiness ?? 0).toLocaleString()}
+                      ${(p.totalBusiness?.right ?? 0).toLocaleString()}
                     </td>
                     <td className="px-4 py-3 text-center">
                       {p.canMatch
@@ -398,7 +385,7 @@ export default function BinaryTreeView() {
     staleTime: 60_000,
   });
 
-  const { data: pairsRes, isLoading: pairsLoading } = useQuery({
+  const { data: pairsRes, isLoading: pairsLoading, error: pairsError } = useQuery({
     queryKey: ['mlm', 'pairs'],
     queryFn: () => mlmService.getPairs(),
     enabled: isAuthenticated,
@@ -407,7 +394,24 @@ export default function BinaryTreeView() {
 
   const treeRoot = treeRes?.data as MLMTreeNode | undefined;
   const levelsData = levelsRes?.data as Record<string, LevelData> | undefined;
-  const pairsData = pairsRes?.data as PairsData | undefined;
+  
+  // Handle both new and old API formats
+  let pairsData: PairsData | undefined;
+  if (pairsRes?.data?.data) {
+    // New format: { success: true, data: { data: { ... } } }
+    pairsData = pairsRes.data.data as PairsData;
+  } else if (pairsRes?.data) {
+    // Old format: { success: true, data: { ... } }
+    pairsData = pairsRes.data as PairsData;
+  }
+
+  // Debug logging - can be removed once API is confirmed working
+  if (process.env.NODE_ENV === 'development') {
+    console.warn('pairsData:', pairsData);
+    if (pairsError) {
+      console.warn('pairsError:', pairsError);
+    }
+  }
 
   const isLoading = tab === 'tree' ? treeLoading : tab === 'levels' ? levelsLoading : pairsLoading;
 
@@ -483,6 +487,11 @@ export default function BinaryTreeView() {
             No level data available.
           </div>
         )
+      ) : pairsError ? (
+        <div className="text-center text-red-500 py-12 rounded-xl border border-red-500/20 bg-red-500/[0.02]">
+          <p className="text-sm font-medium">Error loading pairs data</p>
+          <p className="text-xs text-red-400 mt-1">{pairsError.message || 'Unknown error'}</p>
+        </div>
       ) : pairsData ? (
         <PairsView data={pairsData} />
       ) : (
