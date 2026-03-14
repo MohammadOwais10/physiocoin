@@ -9,6 +9,7 @@ import {
   Users, DollarSign, ArrowDownToLine, Receipt, Loader2,
   Play, RefreshCw, AlertTriangle, ChevronRight, ShieldCheck,
   TrendingUp, Clock, CheckCircle2, UserCheck, Zap,
+  Wallet, Gift, CalendarDays, UserX, BadgeCheck, BarChart3,
 } from 'lucide-react';
 import { cn } from '@/lib';
 import { adminService } from '@/services/admin.service';
@@ -409,6 +410,58 @@ export default function AdminDashboardView() {
                 <div>
                   <p className="text-[11px] text-gray-500">{s.label}</p>
                   <p className="text-lg font-bold text-white mt-0.5">{s.value}</p>
+                  <p className="text-[11px] text-gray-600">{s.sub}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* ── Platform wallet stats ── */}
+      {d?.wallets && (
+        <>
+          <SectionLabel>Platform Wallet Stats</SectionLabel>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: 'Total Earnings',       value: `$${(d.wallets.totalEarnings ?? 0).toLocaleString()}`,            sub: 'All users combined',     icon: <TrendingUp size={16} />  },
+              { label: 'Total Withdrawable',   value: `$${(d.wallets.totalWithdrawableBalance ?? 0).toLocaleString()}`, sub: 'Available to withdraw',  icon: <Wallet size={16} />     },
+              { label: 'Total Reward Balance', value: `$${(d.wallets.totalRewardBalance ?? 0).toLocaleString()}`,       sub: 'Unclaimed rewards',      icon: <Gift size={16} />       },
+              { label: 'Monthly Earnings',     value: `$${(d.wallets.totalMonthlyEarnings ?? 0).toLocaleString()}`,     sub: 'This month platform-wide', icon: <CalendarDays size={16} /> },
+            ].map((s) => (
+              <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4 flex items-center gap-4">
+                <div className="h-10 w-10 rounded-badge bg-emerald-500/10 flex items-center justify-center text-emerald-400 shrink-0">
+                  {s.icon}
+                </div>
+                <div>
+                  <p className="text-[11px] text-gray-500">{s.label}</p>
+                  <p className="text-lg font-bold text-white mt-0.5">{s.value}</p>
+                  <p className="text-[11px] text-gray-600">{s.sub}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* ── User & transaction breakdown ── */}
+      {d && (
+        <>
+          <SectionLabel>User & Transaction Breakdown</SectionLabel>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: 'Active Users',         value: d.users?.active ?? 0,                             sub: 'With active package',    icon: <BadgeCheck size={16} />,  color: 'text-emerald-400' },
+              { label: 'Inactive Users',        value: d.users?.inactive ?? 0,                           sub: 'No active package',      icon: <UserX size={16} />,       color: 'text-red-400'     },
+              { label: 'Confirmed Transactions', value: d.transactions?.confirmed ?? 0,                  sub: 'Successfully processed', icon: <CheckCircle2 size={16} />, color: 'text-emerald-400' },
+              { label: 'Pending Transactions',  value: d.transactions?.pending ?? 0,                     sub: 'Awaiting confirmation',  icon: <BarChart3 size={16} />,   color: 'text-yellow-400'  },
+            ].map((s) => (
+              <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4 flex items-center gap-4">
+                <div className={cn('h-10 w-10 rounded-badge bg-emerald-500/10 flex items-center justify-center shrink-0', s.color)}>
+                  {s.icon}
+                </div>
+                <div>
+                  <p className="text-[11px] text-gray-500">{s.label}</p>
+                  <p className="text-lg font-bold text-white mt-0.5">{s.value.toLocaleString()}</p>
                   <p className="text-[11px] text-gray-600">{s.sub}</p>
                 </div>
               </div>

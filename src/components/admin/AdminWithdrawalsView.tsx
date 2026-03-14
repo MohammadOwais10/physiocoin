@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { Loader2, CheckCircle, XCircle, AlertTriangle, Clock, DollarSign, CheckCircle2, TrendingDown } from 'lucide-react';
 import { cn } from '@/lib';
 import { withdrawService } from '@/services/withdraw.service';
 import { adminService } from '@/services/admin.service';
@@ -91,9 +91,35 @@ export default function AdminWithdrawalsView() {
     return String(u);
   };
 
+  const totalPending = pendingList.length;
+  const pendingAmount = pendingList.reduce((s, w) => s + (w.amount ?? 0), 0);
+  const approvedAll = allListFull.filter((w) => w.status === 'approved' || w.status === 'completed');
+  const approvedAmount = approvedAll.reduce((s, w) => s + (w.amount ?? 0), 0);
+
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold text-white">Withdrawals</h1>
+      <div>
+        <h1 className="text-2xl font-bold text-white">Withdrawals</h1>
+        <p className="text-sm text-gray-400 mt-0.5">Review and process withdrawal requests</p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {[
+          { label: 'Pending',          value: totalPending.toLocaleString(),          icon: <Clock size={15} />,        color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+          { label: 'Pending Amount',   value: `$${pendingAmount.toLocaleString()}`,   icon: <DollarSign size={15} />,   color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
+          { label: 'Approved',         value: approvedAll.length.toLocaleString(),    icon: <CheckCircle2 size={15} />, color: 'text-emerald-400',bg: 'bg-emerald-500/10'},
+          { label: 'Approved Amount',  value: `$${approvedAmount.toLocaleString()}`,  icon: <TrendingDown size={15} />, color: 'text-emerald-400',bg: 'bg-emerald-500/10'},
+        ].map((s) => (
+          <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-surface-card p-4 flex items-center gap-3">
+            <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${s.bg} ${s.color}`}>{s.icon}</div>
+            <div>
+              <p className="text-xs text-gray-500">{s.label}</p>
+              <p className="text-lg font-bold text-white">{s.value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-emerald-500/20">

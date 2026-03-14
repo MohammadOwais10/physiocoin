@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, Search, AlertTriangle } from 'lucide-react';
+import { Loader2, Search, AlertTriangle, Users, UserCheck, DollarSign, Package } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
 import { useDebounce } from '@/hooks/useDebounce';
 import type { AdminUserItem } from '@/types/backend';
@@ -10,50 +10,135 @@ import { getApiError } from '@/lib/api';
 import { format } from 'date-fns';
 import Link from 'next/link';
 
+const PACKAGES = ['STARTER', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'EXECUTIVE', 'PREMIUM', 'ELITE'] as const;
+
 export default function AdminUsersView() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [packageFilter, setPackageFilter] = useState('');
+  const [verifiedFilter, setVerifiedFilter] = useState('');
   const debouncedSearch = useDebounce(search, 400);
 
   // Fetch all users at once, then handle pagination client-side
   const { data, isLoading, error } = useQuery({
-    queryKey: ['admin', 'users', 'all', debouncedSearch],
-    queryFn: () => adminService.getUsers(1, 10000, debouncedSearch || undefined), // Get all users
+    queryKey: ['admin', 'users', 'all'],
+    queryFn: () => adminService.getUsers(1, 10000),
     staleTime: 30_000,
     retry: 1,
   });
 
   const allUsers: AdminUserItem[] = data?.data ?? [];
-  const totalItems = allUsers.length;
+
+  // Client-side filtering
+  const filtered = allUsers.filter((u) => {
+    if (debouncedSearch) {
+      const q = debouncedSearch.toLowerCase();
+      const name = [u.firstName, u.lastName].filter(Boolean).join(' ').toLowerCase();
+      if (!name.includes(q) && !u.email.toLowerCase().includes(q) && !u.referralCode?.toLowerCase().includes(q)) return false;
+    }
+    if (packageFilter && u.package !== packageFilter) return false;
+    if (verifiedFilter === 'verified' && !u.isEmailVerified) return false;
+    if (verifiedFilter === 'unverified' && u.isEmailVerified) return false;
+    if (verifiedFilter === 'active' && u.packageStatus !== 'active') return false;
+    if (verifiedFilter === 'inactive' && u.packageStatus === 'active') return false;
+    return true;
+  });
+
+  const totalItems = filtered.length;
   const totalPages = Math.ceil(totalItems / 10) || 1;
-  
-  // Client-side pagination: slice the allUsers array
   const startIndex = (page - 1) * 10;
-  const endIndex = startIndex + 10;
-  const users = allUsers.slice(startIndex, endIndex);
+  const users = filtered.slice(startIndex, startIndex + 10);
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
     setPage(1);
   };
+  const handlePackageFilter = (v: string) => { setPackageFilter(v); setPage(1); };
+  const handleVerifiedFilter = (v: string) => { setVerifiedFilter(v); setPage(1); };
+
+  // Build package list from actual data (ordered by PACKAGES constant, include any unlisted ones too)
+  const availablePackages = [
+    ...PACKAGES.filter((p) => allUsers.some((u) => u.package === p)),
+    ...Array.from(new Set(allUsers.map((u) => u.package).filter((p): p is string => !!p && !PACKAGES.includes(p as any)))),
+  ];
+
+  const verifiedCount  = allUsers.filter((u) => u.isEmailVerified).length;
+  const activeCount    = allUsers.filter((u) => u.packageStatus === 'active').length;
+  const totalInvested  = allUsers.reduce((s, u) => s + (u.investmentAmount ?? 0), 0);
 
   return (
     <div className="space-y-5">
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="text-2xl font-bold text-white">Users</h1>
-        <span className="text-sm text-gray-400">{totalItems.toLocaleString()} total</span>
+        <div>
+          <h1 className="text-2xl font-bold text-white">Users</h1>
+          <p className="text-sm text-gray-400 mt-0.5">Manage registered platform users</p>
+        </div>
       </div>
 
-      {/* Search */}
-      <div className="relative max-w-xs">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
-        <input
-          value={search}
-          onChange={handleSearch}
-          placeholder="Search by name, email, code…"
-          className="w-full pl-8 pr-4 py-2 rounded-lg border border-emerald-500/30 bg-white/5 text-sm text-white placeholder-gray-500 outline-none focus:border-emerald-500"
-        />
+      {/* Stats row */}
+      {!isLoading && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { label: 'Total Users',       value: totalItems.toLocaleString(),             icon: <Users size={15} />,       color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+            { label: 'Verified',          value: verifiedCount.toLocaleString(),          icon: <UserCheck size={15} />,   color: 'text-sky-400',     bg: 'bg-sky-500/10'     },
+            { label: 'Active Package',    value: activeCount.toLocaleString(),            icon: <Package size={15} />,     color: 'text-violet-400',  bg: 'bg-violet-500/10'  },
+            { label: 'Total Invested',    value: `$${totalInvested.toLocaleString()}`,    icon: <DollarSign size={15} />,  color: 'text-amber-400',   bg: 'bg-amber-500/10'   },
+          ].map((s) => (
+            <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-surface-card p-4 flex items-center gap-3">
+              <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${s.bg} ${s.color}`}>{s.icon}</div>
+              <div>
+                <p className="text-xs text-gray-500">{s.label}</p>
+                <p className="text-lg font-bold text-white">{s.value}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Search + Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
+          <input
+            value={search}
+            onChange={handleSearch}
+            placeholder="Search by name, email, code…"
+            className="pl-8 pr-4 py-2 rounded-lg border border-emerald-500/30 bg-white/5 text-sm text-white placeholder-gray-500 outline-none focus:border-emerald-500 w-64"
+          />
+        </div>
+        <select
+          value={packageFilter}
+          onChange={(e) => handlePackageFilter(e.target.value)}
+          className="rounded-lg border border-emerald-500/30 bg-[#0a0f0a] text-sm text-white px-3 py-2 outline-none focus:border-emerald-500"
+        >
+          <option value="">All Packages</option>
+          {availablePackages.map((p) => (
+            <option key={p} value={p}>{p}</option>
+          ))}
+        </select>
+        <select
+          value={verifiedFilter}
+          onChange={(e) => handleVerifiedFilter(e.target.value)}
+          className="rounded-lg border border-emerald-500/30 bg-[#0a0f0a] text-sm text-white px-3 py-2 outline-none focus:border-emerald-500"
+        >
+          <option value="">All Status</option>
+          <option value="verified">Verified</option>
+          <option value="unverified">Not Verified</option>
+          <option value="active">Active Package</option>
+          <option value="inactive">No Package</option>
+        </select>
+        {(packageFilter || verifiedFilter || search) && (
+          <button
+            onClick={() => { setPackageFilter(''); setVerifiedFilter(''); setSearch(''); setPage(1); }}
+            className="text-xs text-gray-400 hover:text-white border border-white/10 rounded-lg px-3 py-2 transition-colors"
+          >
+            Clear
+          </button>
+        )}
+        {(packageFilter || verifiedFilter || debouncedSearch) && (
+          <span className="text-xs text-gray-500">{totalItems} result{totalItems !== 1 ? 's' : ''}</span>
+        )}
       </div>
 
       {/* Table */}

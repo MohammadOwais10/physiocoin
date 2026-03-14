@@ -222,7 +222,13 @@ export interface WithdrawRequestPayload {
 /** GET /api/admin/dashboard — data field (verified against admin.controller.js) */
 export interface AdminDashboardData {
   users: { total: number; active: number; inactive: number };
-  wallets: Record<string, unknown>;
+  wallets: {
+    totalRewardBalance: number;
+    totalWithdrawableBalance: number;
+    totalEarnings: number;
+    totalMonthlyEarnings: number;
+    walletCount: number;
+  };
   transactions: { total: number; pending: number; confirmed: number };
   withdrawals: { total: number; pending: number; approved: number; rejected: number };
   investment: { total: number };

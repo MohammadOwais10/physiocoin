@@ -9,24 +9,33 @@ import {
   ArrowLeft, User, GitBranch, Layers, Play, Loader2,
   AlertTriangle, ShieldCheck, Mail, Calendar, DollarSign,
   Package, Hash, CheckCircle2, XCircle, ChevronDown,
+  TrendingUp, Wallet, CalendarDays, Users, Clock,
+  BarChart3, ArrowLeftRight,
 } from 'lucide-react';
 import { cn } from '@/lib';
 import { adminService } from '@/services/admin.service';
 import { getApiError } from '@/lib/api';
+import type { DirectPair, DirectPairUser, CurrentMonthPairs } from '@/types/backend';
 
-/* ── Types (backend responses typed as unknown — we cast safely) ── */
+/* ── Types ── */
 interface UserDetail {
   _id: string; firstName: string; lastName: string; email: string;
   referralCode: string; role: string; isEmailVerified: boolean;
   isActive: boolean; package?: string; packageStatus?: string;
   investmentAmount?: number; monthlyCap?: number; createdAt: string;
   sponsorId?: { _id: string; email: string; referralCode: string } | null;
+  directPairs?: Array<{
+    pairNumber: number;
+    leftUser: string;
+    rightUser: string;
+    leftBusiness: number;
+    rightBusiness: number;
+  }>;
 }
 
-interface PairLog {
-  matchedPairs: number; totalReward: number;
-  month: number; year: number;
-  leftVolume: number; rightVolume: number;
+interface PopulatedRef {
+  _id?: string; email: string; referralCode?: string;
+  package?: string; investmentAmount?: number;
 }
 
 interface MLMNode {
@@ -34,55 +43,129 @@ interface MLMNode {
   email?: string; referralCode?: string;
   firstName?: string; lastName?: string;
   package?: string; investmentAmount?: number;
+  isEmailVerified?: boolean; joinedDate?: string;
   children?: MLMNode[];
 }
 
-/* ── Tree design tokens (mirrors BinaryTreeView) ── */
-const TREE_DEPTH_CONFIG = [
-  { border: 'border-emerald-500',    bg: 'bg-emerald-500/10', accent: 'bg-emerald-500',    avatar: 'bg-emerald-500/25 text-emerald-200 border-emerald-500/60', badge: 'bg-emerald-500 text-white',          line: 'bg-emerald-500/60', dot: 'bg-emerald-400' },
-  { border: 'border-sky-400/70',     bg: 'bg-sky-500/10',     accent: 'bg-sky-400',        avatar: 'bg-sky-500/20 text-sky-200 border-sky-400/50',            badge: 'bg-sky-500/25 text-sky-300',         line: 'bg-sky-500/50',     dot: 'bg-sky-400'     },
-  { border: 'border-violet-400/60',  bg: 'bg-violet-500/10',  accent: 'bg-violet-400',     avatar: 'bg-violet-500/20 text-violet-200 border-violet-400/50',   badge: 'bg-violet-500/20 text-violet-300',   line: 'bg-violet-500/40',  dot: 'bg-violet-400'  },
-  { border: 'border-amber-400/50',   bg: 'bg-amber-500/10',   accent: 'bg-amber-400',      avatar: 'bg-amber-500/20 text-amber-200 border-amber-400/40',      badge: 'bg-amber-500/20 text-amber-300',     line: 'bg-amber-500/35',   dot: 'bg-amber-400'   },
+interface LevelData {
+  count: number;
+  members: { _id?: string; email: string; referralCode?: string; package?: string; investmentAmount?: number }[];
+  percentage: number;
+  totalInvestment: number;
+  potentialIncome: number;
+}
+
+interface PairsData {
+  currentMonth?: CurrentMonthPairs;
+  totalPairsMatched: number;
+  totalRewardsEarned: number;
+  directPairs: DirectPair[];
+}
+
+/* ── Design tokens (same as dashboard) ── */
+const DEPTH_CONFIG = [
+  { border: 'border-emerald-500',   bg: 'bg-emerald-500/10', accent: 'bg-emerald-500',   avatar: 'bg-emerald-500/25 text-emerald-200 border-emerald-500/60', badge: 'bg-emerald-500 text-white',        line: 'bg-emerald-500/60', dot: 'bg-emerald-400' },
+  { border: 'border-sky-400/70',    bg: 'bg-sky-500/10',     accent: 'bg-sky-400',        avatar: 'bg-sky-500/20 text-sky-200 border-sky-400/50',            badge: 'bg-sky-500/25 text-sky-300',       line: 'bg-sky-500/50',    dot: 'bg-sky-400'    },
+  { border: 'border-violet-400/60', bg: 'bg-violet-500/10',  accent: 'bg-violet-400',     avatar: 'bg-violet-500/20 text-violet-200 border-violet-400/50',   badge: 'bg-violet-500/20 text-violet-300', line: 'bg-violet-500/40', dot: 'bg-violet-400' },
+  { border: 'border-amber-400/50',  bg: 'bg-amber-500/10',   accent: 'bg-amber-400',      avatar: 'bg-amber-500/20 text-amber-200 border-amber-400/40',      badge: 'bg-amber-500/20 text-amber-300',   line: 'bg-amber-500/35',  dot: 'bg-amber-400'  },
 ];
 
-function treeInitials(str: string): string {
+function getInitials(str: string): string {
   const base = str.includes('@') ? str.split('@')[0] : str;
   return base.split(/[\s._-]+/).map((w) => w[0]?.toUpperCase() ?? '').filter(Boolean).join('').slice(0, 2) || '?';
 }
 
-function nodeName(node: MLMNode): string {
-  return [node.firstName, node.lastName].filter(Boolean).join(' ') || node.email?.split('@')[0] || 'Unknown';
+function nodeName(n: MLMNode): string {
+  return [n.firstName, n.lastName].filter(Boolean).join(' ') || n.email?.split('@')[0] || 'Unknown';
 }
 
-function TreeEmptySlot({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-white/10 bg-white/[0.015] w-[140px] py-5">
-      <div className="h-10 w-10 rounded-full border border-dashed border-white/15 flex items-center justify-center">
-        <span className="text-white/25 text-xl leading-none font-light">+</span>
-      </div>
-      <div className="text-center">
-        <p className="text-[10px] font-semibold text-white/25 tracking-wide uppercase">{label}</p>
-        <p className="text-[9px] text-white/15 mt-0.5">Empty Slot</p>
-      </div>
-    </div>
-  );
+/** Replicate backend getPairDetails carry-forward logic on the frontend */
+function computeDirectPairs(
+  rawPairs: UserDetail['directPairs'],
+  refLookup: Map<string, PopulatedRef>,
+): DirectPair[] {
+  if (!rawPairs?.length) return [];
+  const result: DirectPair[] = [];
+  let carryLeft = 0;
+  let carryRight = 0;
+
+  for (const pair of rawPairs) {
+    const leftId  = pair.leftUser?.toString?.() ?? pair.leftUser;
+    const rightId = pair.rightUser?.toString?.() ?? pair.rightUser;
+    const lRef = refLookup.get(leftId);
+    const rRef = refLookup.get(rightId);
+
+    const makeUser = (ref: PopulatedRef | undefined, id: string): DirectPairUser | undefined =>
+      ref
+        ? { _id: id, id, email: ref.email, firstName: '', lastName: '', fullName: ref.email, investmentAmount: ref.investmentAmount ?? 0 }
+        : undefined;
+
+    const totalLeft  = (pair.leftBusiness  ?? 0) + carryLeft;
+    const totalRight = (pair.rightBusiness ?? 0) + carryRight;
+    const canMatch   = totalLeft >= 2000 && totalRight >= 2000;
+
+    let pairsMatched = 0;
+    let pairCarryLeft  = totalLeft;
+    let pairCarryRight = totalRight;
+
+    if (canMatch) {
+      pairsMatched   = Math.floor(Math.min(totalLeft, totalRight) / 2000);
+      const used     = pairsMatched * 2000;
+      pairCarryLeft  = totalLeft  - used;
+      pairCarryRight = totalRight - used;
+    }
+    carryLeft  = pairCarryLeft;
+    carryRight = pairCarryRight;
+
+    result.push({
+      pairNumber: pair.pairNumber,
+      leftUser:  makeUser(lRef, leftId),
+      rightUser: makeUser(rRef, rightId),
+      individualBusiness:     { left: pair.leftBusiness ?? 0, right: pair.rightBusiness ?? 0 },
+      totalBusiness:          { left: totalLeft,  right: totalRight  },
+      carryForwardFromPrevious: { left: totalLeft - (pair.leftBusiness ?? 0), right: totalRight - (pair.rightBusiness ?? 0) },
+      pairsMatched,
+      carryForwardFromThisPair: { left: pairCarryLeft, right: pairCarryRight },
+      canMatch,
+      remainingForNextPair: {
+        left:  Math.max(0, 2000 - (totalLeft  % 2000 || 2000)),
+        right: Math.max(0, 2000 - (totalRight % 2000 || 2000)),
+      },
+    });
+  }
+  return result;
 }
 
-/* ── Tree Node ── */
-// Backend returns { id, firstName, lastName, email, investmentAmount, children: [] }
-// This is a referral/level tree (multi-ary), not binary left/right.
+/** Extract LevelData from tree (depth 1 = Level 1, etc.) */
+function extractLevelsFromTree(root: MLMNode): Record<string, LevelData> {
+  const levels: Record<string, LevelData> = {};
+  const walk = (node: MLMNode, depth: number) => {
+    if (depth > 0 && depth <= 10) {
+      const key = `level${depth}`;
+      const pct = depth === 1 ? 10 : 0.5;
+      if (!levels[key]) levels[key] = { count: 0, members: [], percentage: pct, totalInvestment: 0, potentialIncome: 0 };
+      levels[key].count += 1;
+      levels[key].members.push({ _id: node.id ?? node._id, email: node.email ?? '', referralCode: node.referralCode, package: node.package, investmentAmount: node.investmentAmount });
+      levels[key].totalInvestment += node.investmentAmount ?? 0;
+      levels[key].potentialIncome = (levels[key].totalInvestment * pct) / 100;
+    }
+    for (const child of node.children ?? []) walk(child, depth + 1);
+  };
+  walk(root, 0);
+  return levels;
+}
+
+/* ── Tree Node (identical to dashboard) ── */
 function TreeNode({ node, depth = 0 }: { node: MLMNode; depth?: number }) {
   const [open, setOpen] = useState(depth < 2);
   const children = node.children ?? [];
   const hasChildren = children.length > 0;
-  const c = TREE_DEPTH_CONFIG[Math.min(depth, TREE_DEPTH_CONFIG.length - 1)];
+  const c = DEPTH_CONFIG[Math.min(depth, DEPTH_CONFIG.length - 1)];
   const name = nodeName(node);
-  const initials = treeInitials(name);
   const n = children.length;
 
   return (
     <div className="flex flex-col items-center">
-      {/* Node card */}
       <div
         onClick={() => hasChildren && setOpen((o) => !o)}
         className={cn(
@@ -92,75 +175,37 @@ function TreeNode({ node, depth = 0 }: { node: MLMNode; depth?: number }) {
           hasChildren && 'cursor-pointer hover:brightness-110 active:scale-95',
         )}
       >
-        {/* Left accent bar */}
         <div className={cn('absolute left-0 inset-y-3 w-1 rounded-r-full', c.accent)} />
-
-        {/* Avatar */}
-        <div className={cn(
-          'mx-auto mb-2 rounded-full border-2 flex items-center justify-center font-bold',
-          depth === 0 ? 'h-12 w-12 text-base' : 'h-10 w-10 text-sm',
-          c.avatar,
-        )}>
-          {initials}
+        <div className={cn('mx-auto mb-2 rounded-full border-2 flex items-center justify-center font-bold', depth === 0 ? 'h-12 w-12 text-base' : 'h-10 w-10 text-sm', c.avatar)}>
+          {getInitials(name)}
         </div>
-
-        {/* Name */}
         <p className="text-[11px] font-semibold text-white/90 truncate leading-snug">{name}</p>
-
-        {/* Role badge — inside card */}
-        <div className={cn(
-          'mx-auto mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-widest uppercase',
-          c.badge,
-        )}>
+        <div className={cn('mx-auto mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-widest uppercase', c.badge)}>
           {depth === 0 ? '★ ROOT' : `L${depth}`}
         </div>
-
-        {/* Package */}
         {node.package && (
           <div className="mt-1.5 flex items-center justify-center gap-1">
             <div className={cn('h-1.5 w-1.5 rounded-full', c.dot)} />
             <span className="text-[10px] text-white/55 capitalize">{node.package}</span>
           </div>
         )}
-
-        {/* Investment */}
         {node.investmentAmount != null && node.investmentAmount > 0 && (
           <p className="mt-0.5 text-[10px] text-white/30 font-mono">${node.investmentAmount.toLocaleString()}</p>
         )}
-
-        {/* Child count badge */}
         {hasChildren && (
           <div className="mt-2 flex items-center justify-center gap-1">
-            <span className="text-[10px] text-white/30">{n} referral{n !== 1 ? 's' : ''}</span>
-            <ChevronDown
-              size={11}
-              className={cn('text-white/35 transition-transform duration-300', !open && '-rotate-180')}
-            />
+            <span className="text-[10px] text-white/30">{n} ref{n !== 1 ? 's' : ''}</span>
+            <ChevronDown size={11} className={cn('text-white/35 transition-transform duration-300', !open && '-rotate-180')} />
           </div>
         )}
       </div>
-
-      {/* Connectors + children */}
       {hasChildren && open && (
         <>
-          {/* Vertical stem: card → bridge */}
           <div className={cn('w-0.5 h-10', c.line)} />
-
-          {/* Children row */}
           <div className="relative flex">
-            {/* Horizontal bridge spans from center of first child to center of last child.
-                Each child is flex-1, so center of child i = (i + 0.5) / n * 100%.
-                left = (0.5/n)*100%, right = (0.5/n)*100% */}
-            {n > 1 && (
-              <div
-                className={cn('absolute top-0 h-0.5 pointer-events-none', c.line)}
-                style={{ left: `${50 / n}%`, right: `${50 / n}%` }}
-              />
-            )}
-
+            {n > 1 && <div className={cn('absolute top-0 h-0.5 pointer-events-none', c.line)} style={{ left: `${50 / n}%`, right: `${50 / n}%` }} />}
             {children.map((child, i) => (
               <div key={child.id ?? i} className="flex-1 flex flex-col items-center min-w-[180px]">
-                {/* Vertical drop: bridge → child */}
                 <div className={cn('w-0.5 h-10', c.line)} />
                 <TreeNode node={child} depth={depth + 1} />
               </div>
@@ -172,9 +217,177 @@ function TreeNode({ node, depth = 0 }: { node: MLMNode; depth?: number }) {
   );
 }
 
+/* ── Levels View (identical to dashboard) ── */
+function LevelsView({ data }: { data: Record<string, LevelData> }) {
+  const [expanded, setExpanded] = useState<number | null>(null);
+  return (
+    <div className="space-y-2">
+      {Array.from({ length: 10 }, (_, i) => i + 1).map((lvl) => {
+        const key = `level${lvl}`;
+        const d = data[key];
+        if (!d || d.count === 0) return null;
+        const isOpen = expanded === lvl;
+        const isL1 = lvl === 1;
+        return (
+          <div key={lvl} className={cn('rounded-xl border transition-all duration-200', isL1 ? 'border-emerald-500/40 bg-emerald-500/[0.06]' : 'border-emerald-500/15 bg-white/[0.02]')}>
+            <button onClick={() => setExpanded(isOpen ? null : lvl)} className="w-full flex items-center gap-4 px-4 py-3 text-left">
+              <div className={cn('shrink-0 h-8 w-8 rounded-lg flex items-center justify-center text-xs font-bold', isL1 ? 'bg-emerald-500 text-white' : 'bg-white/5 text-gray-300 border border-white/10')}>
+                L{lvl}
+              </div>
+              <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-1 min-w-0">
+                <div>
+                  <p className="text-[10px] text-gray-500 uppercase tracking-wide">Members</p>
+                  <p className="text-sm font-bold text-white">{d.count}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-gray-500 uppercase tracking-wide">Commission</p>
+                  <p className={cn('text-sm font-bold', isL1 ? 'text-emerald-400' : 'text-sky-400')}>{d.percentage}%</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-gray-500 uppercase tracking-wide">Total Investment</p>
+                  <p className="text-sm font-semibold text-gray-300">${(d.totalInvestment ?? 0).toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] text-gray-500 uppercase tracking-wide">Potential Income</p>
+                  <p className="text-sm font-semibold text-emerald-400">${(d.potentialIncome ?? 0).toFixed(2)}</p>
+                </div>
+              </div>
+              {d.count > 0 && <ChevronDown size={14} className={cn('shrink-0 text-gray-500 transition-transform duration-200', isOpen && 'rotate-180')} />}
+            </button>
+            {isOpen && d.members.length > 0 && (
+              <div className="border-t border-emerald-500/10 px-4 pb-3">
+                <div className="mt-3 space-y-1.5 max-h-56 overflow-y-auto">
+                  {d.members.map((m, idx) => (
+                    <div key={m._id ?? idx} className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.025] px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-gray-200 truncate">{m.email}</p>
+                        {m.referralCode && <p className="text-[10px] font-mono text-gray-500">{m.referralCode}</p>}
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        {m.package && <span className="text-[10px] text-emerald-400 capitalize">{m.package}</span>}
+                        {m.investmentAmount != null && m.investmentAmount > 0 && (
+                          <span className="text-[10px] text-gray-400 font-mono">${m.investmentAmount.toLocaleString()}</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Pairs View (same structure as dashboard PairsView) ── */
+function PairsView({ data }: { data: PairsData }) {
+  const cm = data.currentMonth;
+  const pairUserLabel = (u?: DirectPairUser) => {
+    if (!u) return '—';
+    return [u.firstName, u.lastName].filter(Boolean).join(' ') || u.fullName || u.email?.split('@')[0] || '—';
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Summary stats */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        {[
+          { label: 'Total Pairs Matched', value: data.totalPairsMatched ?? 0 },
+          { label: 'Total Rewards Earned', value: `$${(data.totalRewardsEarned ?? 0).toLocaleString()}` },
+          { label: 'Current L. Volume',    value: `$${(cm?.leftVolume ?? 0).toLocaleString()}` },
+          { label: 'Current R. Volume',    value: `$${(cm?.rightVolume ?? 0).toLocaleString()}` },
+        ].map((s) => (
+          <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4">
+            <p className="text-[10px] text-gray-500 uppercase tracking-wide mb-1">{s.label}</p>
+            <p className="text-xl font-bold text-white">{s.value}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Carry forward */}
+      {cm && (
+        <div className="flex gap-4">
+          <div className="flex-1 rounded-xl border border-sky-500/20 bg-sky-500/[0.04] p-3 text-center">
+            <p className="text-[10px] text-gray-500 uppercase tracking-wide">Carry Forward Left</p>
+            <p className="text-base font-bold text-sky-400 mt-0.5">${(cm.carryForwardLeft ?? 0).toLocaleString()}</p>
+          </div>
+          <div className="flex-1 rounded-xl border border-violet-500/20 bg-violet-500/[0.04] p-3 text-center">
+            <p className="text-[10px] text-gray-500 uppercase tracking-wide">Carry Forward Right</p>
+            <p className="text-base font-bold text-violet-400 mt-0.5">${(cm.carryForwardRight ?? 0).toLocaleString()}</p>
+          </div>
+          <div className="flex-1 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3 text-center">
+            <p className="text-[10px] text-gray-500 uppercase tracking-wide">Pairs This Month</p>
+            <p className="text-base font-bold text-emerald-400 mt-0.5">{cm.matchedPairs ?? 0}</p>
+          </div>
+        </div>
+      )}
+
+      {/* Direct pairs table */}
+      <div className="rounded-xl border border-emerald-500/20 bg-surface-card overflow-hidden">
+        <div className="px-4 py-3 border-b border-emerald-500/20 flex items-center gap-2">
+          <ArrowLeftRight size={14} className="text-emerald-400" />
+          <p className="text-sm font-semibold text-white">Direct Pairs</p>
+          <span className="ml-auto text-[10px] text-gray-500">{data.directPairs?.length ?? 0} pairs</span>
+        </div>
+        {!data.directPairs?.length ? (
+          <div className="text-center text-gray-500 py-10 text-sm">No direct pairs yet.</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[560px]">
+              <thead className="border-b border-emerald-500/15 text-gray-500 text-[11px] uppercase">
+                <tr>
+                  <th className="px-4 py-3 text-left">#</th>
+                  <th className="px-4 py-3 text-left">Left Member</th>
+                  <th className="px-4 py-3 text-right">L. Business</th>
+                  <th className="px-4 py-3 text-left">Right Member</th>
+                  <th className="px-4 py-3 text-right">R. Business</th>
+                  <th className="px-4 py-3 text-center">Can Match</th>
+                  <th className="px-4 py-3 text-right">Remaining</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-emerald-500/10">
+                {data.directPairs.map((p, i) => (
+                  <tr key={i} className="hover:bg-white/[0.03]">
+                    <td className="px-4 py-3 text-gray-400 font-mono text-xs">#{p.pairNumber}</td>
+                    <td className="px-4 py-3">
+                      <p className="text-xs font-medium text-gray-200">{pairUserLabel(p.leftUser)}</p>
+                      {p.leftUser?.email && <p className="text-[10px] text-gray-500 truncate max-w-[120px]">{p.leftUser.email}</p>}
+                    </td>
+                    <td className="px-4 py-3 text-right text-xs text-gray-300">${(p.totalBusiness?.left ?? 0).toLocaleString()}</td>
+                    <td className="px-4 py-3">
+                      <p className="text-xs font-medium text-gray-200">{pairUserLabel(p.rightUser)}</p>
+                      {p.rightUser?.email && <p className="text-[10px] text-gray-500 truncate max-w-[120px]">{p.rightUser.email}</p>}
+                    </td>
+                    <td className="px-4 py-3 text-right text-xs text-gray-300">${(p.totalBusiness?.right ?? 0).toLocaleString()}</td>
+                    <td className="px-4 py-3 text-center">
+                      {p.canMatch
+                        ? <CheckCircle2 size={14} className="text-emerald-400 mx-auto" />
+                        : <XCircle size={14} className="text-gray-600 mx-auto" />}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="text-[10px] text-gray-500">
+                        <span className="text-sky-400">L${(p.remainingForNextPair?.left ?? 0).toLocaleString()}</span>
+                        {' / '}
+                        <span className="text-violet-400">R${(p.remainingForNextPair?.right ?? 0).toLocaleString()}</span>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /* ── Main ── */
 export default function AdminUserDetailView({ userId }: { userId: string }) {
   const qc = useQueryClient();
+  const [tab, setTab] = useState<'tree' | 'levels' | 'pairs'>('tree');
 
   const { data: userRes, isLoading: userLoading } = useQuery({
     queryKey: ['admin', 'user', userId],
@@ -185,12 +398,6 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
   const { data: treeRes, isLoading: treeLoading } = useQuery({
     queryKey: ['admin', 'mlm-tree', userId],
     queryFn: () => adminService.getMLMTree(userId),
-    staleTime: 60_000,
-  });
-
-  const { data: pairsRes, isLoading: pairsLoading } = useQuery({
-    queryKey: ['admin', 'pair-logs', userId],
-    queryFn: () => adminService.getPairLogs(userId),
     staleTime: 60_000,
   });
 
@@ -211,8 +418,12 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
     );
   }
 
-  const resData = userRes?.data as { user?: UserDetail } | UserDetail | undefined;
-  const u = (resData as { user?: UserDetail })?.user ?? (resData as UserDetail | undefined);
+  const resData = userRes?.data as { user?: UserDetail; wallet?: Record<string, number>; pairMatching?: Record<string, unknown> } | undefined;
+  const u = (resData as any)?.user ?? resData as UserDetail | undefined;
+  const wallet = (resData as any)?.wallet ?? null;
+  const pm = (resData as any)?.pairMatching ?? null;
+  const directReferrals: PopulatedRef[] = (u as any)?.directReferrals ?? [];
+
   if (!u) {
     return (
       <div className="flex flex-col items-center py-20 gap-3 text-red-400">
@@ -226,50 +437,66 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
   const name = [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email || 'Unknown';
   const ini  = name.slice(0, 2).toUpperCase();
 
-  // Backend returns { success, data: { id, firstName, lastName, email, investmentAmount, children: [] } }
+  // Tree + levels
   const treeRoot = treeRes?.data as MLMNode | undefined;
+  const levelsData = treeRoot ? extractLevelsFromTree(treeRoot) : {};
 
-  // Pair logs
-  // Backend getPairLogs returns { success, data: { history: [...], totalPairsMatched, totalRewardsEarned } }
-  const pairsData = pairsRes?.data as { history?: PairLog[] } | null | undefined;
-  const pairs: PairLog[] = pairsData?.history ?? [];
+  // Pairs — replicate getPairDetails logic using user.directPairs + directReferrals lookup
+  // (same as backend: everything is computed from user.directPairs, not PairMatching model)
+  const refLookup = new Map<string, PopulatedRef>();
+  for (const ref of directReferrals) {
+    const id = (ref as any)._id?.toString?.() ?? (ref as any)._id;
+    if (id) refLookup.set(id, ref);
+  }
+  const computedDirectPairs = computeDirectPairs(u.directPairs, refLookup);
+
+  // Derive summary stats from computed pairs (mirrors backend getPairDetails exactly)
+  const totalPairsMatched  = computedDirectPairs.reduce((s, p) => s + p.pairsMatched, 0);
+  const totalRewardsEarned = totalPairsMatched * 100;
+  const lastPair           = computedDirectPairs[computedDirectPairs.length - 1];
+  const pairsData: PairsData = {
+    totalPairsMatched,
+    totalRewardsEarned,
+    currentMonth: {
+      leftVolume:      computedDirectPairs.reduce((s, p) => s + p.individualBusiness.left,  0),
+      rightVolume:     computedDirectPairs.reduce((s, p) => s + p.individualBusiness.right, 0),
+      matchedPairs:    totalPairsMatched,
+      carryForwardLeft:  lastPair?.carryForwardFromThisPair.left  ?? 0,
+      carryForwardRight: lastPair?.carryForwardFromThisPair.right ?? 0,
+    },
+    directPairs: computedDirectPairs,
+  };
+
+  const TABS = [
+    { key: 'tree'   as const, label: 'Referral Tree', icon: <GitBranch size={13} /> },
+    { key: 'levels' as const, label: 'Levels',         icon: <Layers size={13} /> },
+    { key: 'pairs'  as const, label: 'Pairs',           icon: <BarChart3 size={13} /> },
+  ];
 
   return (
     <div className="space-y-6">
 
-      {/* Back + Header */}
+      {/* Back */}
       <div className="flex items-center gap-3 flex-wrap">
-        <Link
-          href="/admin/users"
-          className="flex items-center gap-1.5 rounded-badge border border-emerald-500/20 px-3 py-1.5 text-xs text-emerald-400 hover:bg-emerald-500/10 transition-colors"
-        >
+        <Link href="/admin/users" className="flex items-center gap-1.5 rounded-badge border border-emerald-500/20 px-3 py-1.5 text-xs text-emerald-400 hover:bg-emerald-500/10 transition-colors">
           <ArrowLeft size={12} /> Users
         </Link>
         <div className="h-4 w-px bg-white/10" />
         <p className="text-sm text-gray-400">User Detail</p>
       </div>
 
-      {/* User profile card */}
+      {/* Profile card */}
       <div className="relative overflow-hidden rounded-card border border-emerald-500/20 bg-surface-card">
         <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-emerald-500 to-transparent" />
         <div className="p-6">
           <div className="flex items-start justify-between flex-wrap gap-4">
-
-            {/* Left: avatar + info */}
             <div className="flex items-center gap-4">
-              <div className="h-14 w-14 rounded-badge bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-lg font-bold text-emerald-400 shrink-0">
-                {ini}
-              </div>
+              <div className="h-14 w-14 rounded-badge bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-lg font-bold text-emerald-400 shrink-0">{ini}</div>
               <div>
                 <p className="text-xl font-bold text-white">{name}</p>
                 <p className="text-sm text-gray-400 mt-0.5">{u.email}</p>
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
-                  <span className={cn(
-                    'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
-                    u.isEmailVerified
-                      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                      : 'border-red-500/30 bg-red-500/10 text-red-400',
-                  )}>
+                  <span className={cn('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium', u.isEmailVerified ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400' : 'border-red-500/30 bg-red-500/10 text-red-400')}>
                     {u.isEmailVerified ? <CheckCircle2 size={9} /> : <XCircle size={9} />}
                     {u.isEmailVerified ? 'Active' : 'Inactive'}
                   </span>
@@ -279,43 +506,34 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
                     </span>
                   )}
                   {u.package && (
-                    <span className="inline-flex rounded-badge border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400 capitalize">
-                      {u.package}
-                    </span>
+                    <span className="inline-flex rounded-badge border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400 capitalize">{u.package}</span>
                   )}
                 </div>
               </div>
             </div>
-
-            {/* Right: distribute action */}
             <button
               onClick={() => distributeMutation.mutate()}
               disabled={distributeMutation.isPending}
               className="inline-flex items-center gap-2 rounded-badge bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-60"
             >
-              {distributeMutation.isPending
-                ? <Loader2 size={13} className="animate-spin" />
-                : <Play size={13} />}
+              {distributeMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
               Distribute Income
             </button>
           </div>
 
-          {/* Info grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-6">
             {[
-              { label: 'Referral Code', value: u.referralCode,                                        icon: <Hash size={13} />,         mono: true  },
-              { label: 'Package',       value: u.package ?? '—',                                      icon: <Package size={13} />,      mono: false },
-              { label: 'Investment',    value: `$${(u.investmentAmount ?? 0).toLocaleString()}`,       icon: <DollarSign size={13} />,   mono: false },
-              { label: 'Monthly Cap',   value: `$${(u.monthlyCap ?? 0).toLocaleString()}`,             icon: <DollarSign size={13} />,   mono: false },
-              { label: 'Email Verified',value: u.isEmailVerified ? 'Verified' : 'Not verified',       icon: <Mail size={13} />,         mono: false },
-              { label: 'Sponsor',       value: u.sponsorId?.email ?? 'None',                          icon: <User size={13} />,         mono: false },
-              { label: 'Joined',        value: u.createdAt ? format(new Date(u.createdAt), 'MMM d, yyyy') : '—', icon: <Calendar size={13} />, mono: false },
-              { label: 'Role',          value: u.role ?? 'user',                                      icon: <ShieldCheck size={13} />,  mono: false },
+              { label: 'Referral Code',  value: u.referralCode,                                                      icon: <Hash size={13} />,        mono: true  },
+              { label: 'Package',        value: u.package ?? '—',                                                    icon: <Package size={13} />,     mono: false },
+              { label: 'Investment',     value: `$${(u.investmentAmount ?? 0).toLocaleString()}`,                    icon: <DollarSign size={13} />,  mono: false },
+              { label: 'Monthly Cap',    value: `$${(u.monthlyCap ?? 0).toLocaleString()}`,                          icon: <DollarSign size={13} />,  mono: false },
+              { label: 'Email Verified', value: u.isEmailVerified ? 'Verified' : 'Not verified',                     icon: <Mail size={13} />,        mono: false },
+              { label: 'Sponsor',        value: u.sponsorId?.email ?? 'None',                                        icon: <User size={13} />,        mono: false },
+              { label: 'Joined',         value: u.createdAt ? format(new Date(u.createdAt), 'MMM d, yyyy') : '—',   icon: <Calendar size={13} />,    mono: false },
+              { label: 'Role',           value: u.role ?? 'user',                                                    icon: <ShieldCheck size={13} />, mono: false },
             ].map((f) => (
               <div key={f.label} className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.03] p-3">
-                <div className="flex items-center gap-1.5 text-gray-500 mb-1.5 text-[11px]">
-                  {f.icon} {f.label}
-                </div>
+                <div className="flex items-center gap-1.5 text-gray-500 mb-1.5 text-[11px]">{f.icon} {f.label}</div>
                 <p className={cn('text-xs font-semibold text-white capitalize truncate', f.mono && 'font-mono')}>{f.value}</p>
               </div>
             ))}
@@ -323,66 +541,118 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
         </div>
       </div>
 
-      {/* MLM Tree */}
+      {/* Wallet Balances */}
       <div className="rounded-card border border-emerald-500/20 bg-surface-card p-5">
         <div className="flex items-center gap-2 mb-4">
-          <GitBranch size={15} className="text-emerald-400" />
-          <p className="text-sm font-semibold text-white">Binary / MLM Tree</p>
+          <Wallet size={15} className="text-emerald-400" />
+          <p className="text-sm font-semibold text-white">Wallet Balances</p>
         </div>
-        {treeLoading ? (
-          <div className="flex justify-center py-10"><Loader2 className="animate-spin text-emerald-400" size={24} /></div>
-        ) : treeRoot ? (
-          <div className="overflow-x-auto py-4">
-            <TreeNode node={treeRoot as MLMNode} />
-          </div>
+        {wallet == null ? (
+          <p className="text-sm text-gray-500 text-center py-4">No wallet data</p>
         ) : (
-          <div className="flex items-center justify-center py-10 text-gray-500 text-sm">
-            No tree data available for this user.
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+            {[
+              { label: 'Total Earnings',       value: wallet?.totalEarnings,       icon: <TrendingUp size={14} /> },
+              { label: 'Withdrawable',          value: wallet?.withdrawableBalance, icon: <Wallet size={14} /> },
+              { label: 'Pair Matching Balance', value: wallet?.pairMatchingBalance, icon: <GitBranch size={14} /> },
+              { label: 'Other Incomes',         value: wallet?.otherIncomesBalance, icon: <Users size={14} /> },
+              { label: 'Pending Withdrawable',  value: wallet?.pendingWithdrawable, icon: <Clock size={14} /> },
+              { label: 'Monthly Earnings',      value: wallet?.monthlyEarnings,     icon: <CalendarDays size={14} /> },
+            ].map((item) => (
+              <div key={item.label} className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.03] p-3">
+                <div className="flex items-center gap-1.5 text-gray-500 mb-1.5 text-[11px]">{item.icon} {item.label}</div>
+                <p className="text-sm font-bold text-emerald-400">${(item.value ?? 0).toLocaleString()}</p>
+              </div>
+            ))}
           </div>
         )}
       </div>
 
-      {/* Pair Logs */}
+      {/* Direct Referrals */}
       <div className="rounded-card border border-emerald-500/20 bg-surface-card overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-emerald-500/20">
-          <Layers size={15} className="text-emerald-400" />
-          <p className="text-sm font-semibold text-white">Pair Logs</p>
-          {pairs.length > 0 && (
-            <span className="ml-auto rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-              {pairs.length} pairs
-            </span>
-          )}
+          <Users size={15} className="text-emerald-400" />
+          <p className="text-sm font-semibold text-white">Direct Referrals ({directReferrals.length})</p>
         </div>
-
-        {pairsLoading ? (
-          <div className="flex justify-center py-10"><Loader2 className="animate-spin text-emerald-400" size={24} /></div>
-        ) : pairs.length === 0 ? (
-          <div className="flex items-center justify-center py-10 text-gray-500 text-sm">No pair logs yet.</div>
+        {directReferrals.length === 0 ? (
+          <div className="flex items-center justify-center py-10 text-gray-500 text-sm">No direct referrals yet.</div>
         ) : (
           <table className="w-full text-sm">
             <thead className="bg-emerald-500/[0.04] border-b border-emerald-500/20">
               <tr>
-                <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Period</th>
-                <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Left Vol</th>
-                <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Right Vol</th>
-                <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Pairs</th>
-                <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Reward</th>
+                <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Email</th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Referral Code</th>
+                <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Package</th>
+                <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Investment</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-emerald-500/10">
-              {pairs.map((p, i) => (
+              {directReferrals.map((ref, i) => (
                 <tr key={i} className="hover:bg-emerald-500/[0.03] transition-colors">
-                  <td className="px-5 py-3 text-gray-300 text-xs font-mono">
-                    {p.month}/{p.year}
-                  </td>
-                  <td className="px-4 py-3 text-right text-xs text-gray-300">${(p.leftVolume ?? 0).toLocaleString()}</td>
-                  <td className="px-4 py-3 text-right text-xs text-gray-300">${(p.rightVolume ?? 0).toLocaleString()}</td>
-                  <td className="px-4 py-3 text-right text-xs text-gray-300">{p.matchedPairs ?? 0}</td>
-                  <td className="px-4 py-3 text-right text-sm font-bold text-emerald-400">${(p.totalReward ?? 0).toLocaleString()}</td>
+                  <td className="px-5 py-3 text-xs text-gray-300">{ref.email}</td>
+                  <td className="px-4 py-3 text-xs font-mono text-gray-300">{ref.referralCode}</td>
+                  <td className="px-4 py-3 text-xs text-gray-300 capitalize">{ref.package ?? '—'}</td>
+                  <td className="px-4 py-3 text-right text-xs font-bold text-emerald-400">${(ref.investmentAmount ?? 0).toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+        )}
+      </div>
+
+      {/* Network tabs: same as dashboard/tree */}
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-base font-bold text-white">Network</h2>
+          <p className="text-xs text-gray-500 mt-0.5">Referral tree, level structure, and pair-matching overview</p>
+        </div>
+
+        {/* Quick stats */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[
+            { label: 'Total Pairs',  value: String(pairsData.totalPairsMatched),                              icon: <GitBranch size={15} /> },
+            { label: 'Pair Rewards', value: `$${(pairsData.totalRewardsEarned).toLocaleString()}`,            icon: <TrendingUp size={15} /> },
+            { label: 'Left Volume',  value: `$${(pairsData.currentMonth?.leftVolume ?? 0).toLocaleString()}`, icon: <Users size={15} /> },
+            { label: 'Right Volume', value: `$${(pairsData.currentMonth?.rightVolume ?? 0).toLocaleString()}`,icon: <Users size={15} /> },
+          ].map((s) => (
+            <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4">
+              <div className="flex items-center gap-2 text-emerald-400 mb-1">{s.icon}<span className="text-xs text-gray-400">{s.label}</span></div>
+              <p className="text-xl font-bold text-white">{s.value}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Tab bar */}
+        <div className="flex gap-1 border-b border-emerald-500/20">
+          {TABS.map((t) => (
+            <button
+              key={t.key}
+              onClick={() => setTab(t.key)}
+              className={cn(
+                'flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium transition-colors border-b-2 -mb-px',
+                tab === t.key ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-gray-400 hover:text-white',
+              )}
+            >
+              {t.icon}{t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab content */}
+        {treeLoading && tab !== 'pairs' ? (
+          <div className="flex justify-center py-16"><Loader2 className="animate-spin text-emerald-400" size={28} /></div>
+        ) : tab === 'tree' ? (
+          <div className="overflow-x-auto rounded-xl border border-emerald-500/20 bg-surface-card p-8 min-h-64">
+            {treeRoot
+              ? <TreeNode node={treeRoot} />
+              : <div className="text-center text-gray-500 py-12">No referral tree yet.</div>}
+          </div>
+        ) : tab === 'levels' ? (
+          Object.keys(levelsData).length > 0
+            ? <LevelsView data={levelsData} />
+            : <div className="text-center text-gray-500 py-12 rounded-xl border border-emerald-500/20 bg-surface-card">No level data available.</div>
+        ) : (
+          <PairsView data={pairsData} />
         )}
       </div>
 
