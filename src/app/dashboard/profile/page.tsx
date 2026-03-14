@@ -4,7 +4,7 @@ import ShareModal from "@/components/ui/ShareModal"
 import { CopyInput } from "@/components/ui/copy-input"
 import { sortAddress } from "@/utils"
 import Image from "next/image";
-import { Copy, Users, Gift, User, Mail, Shield } from "lucide-react"
+import { Copy, Users, Gift, User, Mail, Shield, Calendar, Star, TrendingUp, DollarSign, BadgeCheck, Link2 } from "lucide-react"
 import { toast } from "sonner"
 import { useAccount } from "wagmi"
 import { useEffect, useState } from "react"
@@ -15,6 +15,8 @@ import copy from "clipboard-copy"
 import { useAuth } from "@/context/AuthContext"
 import { useMyPackage } from "@/hooks/useBackendDashboard"
 import type { UserProfile, AuthUser } from "@/types/backend"
+import { authService } from "@/services/auth.service"
+import { format } from "date-fns"
 
 // Type guard function
 function isUserProfile(user: UserProfile | AuthUser | null): user is UserProfile {
@@ -27,6 +29,15 @@ export default function ProfilePage() {
   const { address } = useAccount()
   const { user } = useAuth();
   const { data: pkgData } = useMyPackage();
+
+  // Full profile with sponsorId
+  const { data: meRes } = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: () => authService.getMe(),
+    enabled: !!user,
+    staleTime: 60_000,
+  });
+  const profile: UserProfile | null = (meRes?.data as UserProfile) ?? null;
 
   // Fetch referral data from backend
   const { data: directReferralsData } = useQuery({
@@ -68,20 +79,22 @@ export default function ProfilePage() {
         <p className="text-gray-400 mt-1 text-sm">Your account details and referral hub.</p>
       </div>
 
-      {/* Backend user info card */}
+      {/* Account Info card */}
       {user && (
         <div className="mb-6 rounded-xl border border-emerald-500/20 bg-surface-card p-5">
-          <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2"><Shield size={16} className="text-emerald-400" />Account Info</h2>
-          <div className="grid sm:grid-cols-2 gap-4 text-sm">
+          <h2 className="text-base font-semibold text-white mb-4 flex items-center gap-2">
+            <Shield size={16} className="text-emerald-400" />Account Info
+          </h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+            {/* Name */}
             <div className="flex items-center gap-3">
               <User size={16} className="text-emerald-400 shrink-0" />
               <div>
                 <p className="text-xs text-gray-400">Full Name</p>
-                <p className="text-white">
-                  {[user.firstName, user.lastName].filter(Boolean).join(' ') || user.email}
-                </p>
+                <p className="text-white">{[user.firstName, user.lastName].filter(Boolean).join(' ') || '—'}</p>
               </div>
             </div>
+            {/* Email */}
             <div className="flex items-center gap-3">
               <Mail size={16} className="text-emerald-400 shrink-0" />
               <div>
@@ -89,6 +102,15 @@ export default function ProfilePage() {
                 <p className="text-white">{user.email}</p>
               </div>
             </div>
+            {/* Role */}
+            <div className="flex items-center gap-3">
+              <Star size={16} className="text-emerald-400 shrink-0" />
+              <div>
+                <p className="text-xs text-gray-400">Role</p>
+                <p className="text-white capitalize">{user.role}</p>
+              </div>
+            </div>
+            {/* Referral Code */}
             <div className="flex items-center gap-3">
               <Users size={16} className="text-emerald-400 shrink-0" />
               <div>
@@ -96,9 +118,9 @@ export default function ProfilePage() {
                 <p className="text-emerald-400 font-mono font-semibold">{user.referralCode}</p>
               </div>
             </div>
-
+            {/* Email Verified */}
             <div className="flex items-center gap-3">
-              <Mail size={16} className="text-emerald-400 shrink-0" />
+              <BadgeCheck size={16} className="text-emerald-400 shrink-0" />
               <div>
                 <p className="text-xs text-gray-400">Email Verified</p>
                 <p className={`font-medium ${user.isEmailVerified ? 'text-emerald-400' : 'text-yellow-400'}`}>
@@ -106,21 +128,88 @@ export default function ProfilePage() {
                 </p>
               </div>
             </div>
-           
-          </div>
-          {pkgData?.data?.user?.package && (
-            <div className="mt-4 pt-4 border-t border-emerald-500/20 flex items-center gap-3">
-              <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
-                {(pkgData.data.user as { package: string }).package} Package
-              </div>
-              {/* {user.packageStatus && (
-                <div className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
-                  {user.packageStatus}
+
+            {/* Member Since */}
+            {profile?.createdAt && (
+              <div className="flex items-center gap-3">
+                <Calendar size={16} className="text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-xs text-gray-400">Member Since</p>
+                  <p className="text-white">{format(new Date(profile.createdAt), 'MMM d, yyyy')}</p>
                 </div>
-              )} */}
-              <span className="text-xs text-gray-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/30">
-                ${((pkgData.data.user as unknown as { totalInvestment?: number }).totalInvestment ?? 0).toLocaleString()} invested
+              </div>
+            )}
+            {/* Sponsor */}
+            {profile?.sponsorId ? (
+              <div className="flex items-center gap-3">
+                <Link2 size={16} className="text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-xs text-gray-400">Sponsor</p>
+                  <p className="text-white text-sm">{profile.sponsorId.email}</p>
+                  <p className="text-emerald-400 font-mono text-xs">{profile.sponsorId.referralCode}</p>
+                </div>
+              </div>
+            ):(
+              <div className="flex items-center gap-3">
+                <Link2 size={16} className="text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-xs text-gray-400">Sponsor</p>
+                  <p className="text-white text-sm">No sponsor</p>
+                </div>
+              </div>
+            )}
+            {/* Total Earnings */}
+            {walletData?.data && (
+              <div className="flex items-center gap-3">
+                <TrendingUp size={16} className="text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-xs text-gray-400">Total Earnings</p>
+                  <p className="text-white">${(walletData.data.totalEarnings ?? 0).toFixed(2)}</p>
+                </div>
+              </div>
+            )}
+            {/* Withdrawable */}
+            {walletData?.data && (
+              <div className="flex items-center gap-3">
+                <DollarSign size={16} className="text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-xs text-gray-400">Withdrawable</p>
+                  <p className="text-white">${(walletData.data.withdrawableBalance ?? 0).toFixed(2)}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Package row */}
+          {pkgData?.data?.user?.package && (
+            <div className="mt-4 pt-4 border-t border-emerald-500/20 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400 capitalize font-medium">
+                {pkgData.data.user.package} Package
               </span>
+               {pkgData.data.user.packageStatus && (
+                <span className={`rounded-full border px-3 py-1 text-xs font-medium capitalize ${
+                  pkgData.data.user.packageStatus === 'active'
+                    ? 'border-emerald-400/30 bg-emerald-400/10 text-emerald-400'
+                    : 'border-yellow-400/30 bg-yellow-400/10 text-yellow-400'
+                }`}>
+                  {pkgData.data.user.packageStatus}
+                </span>
+              )}
+              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-gray-300">
+                ${(pkgData.data.user.totalInvestment ?? 0).toLocaleString()} invested
+              </span>
+             
+              {pkgData.data.user.monthlyCap > 0 && (
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-gray-300">
+                  ${pkgData.data.user.monthlyCap.toLocaleString()} / monthly cap
+                </span>
+              )}
+              {pkgData.data.investments?.count > 0 && (
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs text-gray-300">
+                  {pkgData.data.investments.count} investment{pkgData.data.investments.count !== 1 ? 's' : ''}
+                </span>
+              )}
+            
             </div>
           )}
         </div>

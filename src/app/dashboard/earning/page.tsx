@@ -1,16 +1,15 @@
 "use client";
 
-import { Card } from "@/components/ui/card";
-import { EarningTable } from "./EarningTable";
-import { formatEther } from "viem";
-import { useMemo } from "react";
-import { useUserStaking } from "@/hooks/useUserStaking";
-import { useTokenPrice } from "@/hooks/useTokenPrice";
-import { useContributor } from "@/hooks/useContributor";
-import type { Staker } from "@/types";
+import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib";
-import { Coins, TrendingUp, DollarSign, Users, GitBranch, BarChart2 } from "lucide-react";
+import { TrendingUp, Users, GitBranch, BarChart2, Clock, Wallet, Coins, Gift, History, Layers } from "lucide-react";
 import { useWalletBalance } from "@/hooks/useBackendDashboard";
+import { phyService } from "@/services/phy.service";
+import { walletService } from "@/services/wallet.service";
+import { mlmService } from "@/services/mlm.service";
+import { useAuth } from "@/context/AuthContext";
+import { format } from "date-fns";
+import type { WalletHistoryItem } from "@/types/backend";
 
 interface EarnCardProps {
   title: string;
@@ -45,73 +44,69 @@ function EarnCard({ title, amount, usd, icon, accent = "blue" }: EarnCardProps) 
 }
 
 export default function EarningPage() {
-  const { stakerInfo, stakeList } = useUserStaking();
-  const { raw: tokenPriceRaw } = useTokenPrice();
-  const { spotVolume } = useContributor();
-
-  // Backend earnings (monthly cap is nested inside wallet balance response)
+  const { isAuthenticated } = useAuth();
   const { data: walletData } = useWalletBalance();
 
-  const tokenPriceFmt = Number(formatEther(BigInt(tokenPriceRaw)));
-  const spotNum = Number(spotVolume ?? 0);
+  const { data: phyPortfolioRes } = useQuery({
+    queryKey: ['phy', 'portfolio'],
+    queryFn: () => phyService.getPortfolio(),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
 
-  const stakeTotal = useMemo(() => {
-    if (!stakeList.length) return 0;
-    return stakeList.reduce((acc: number, amt: Staker) => {
-      const tierType = Number(amt.tierId) === 0 ? 10 : Number(amt.tierId) === 1 ? 15 : 20;
-      return acc + parseFloat(formatEther(amt.amount)) * tierType;
-    }, 0);
-  }, [stakeList]);
+  const { data: walletHistoryRes } = useQuery({
+    queryKey: ['wallet', 'history'],
+    queryFn: () => walletService.getHistory(),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
 
-  const totalEarnings = stakeTotal + spotNum;
-  const stakedAmount = stakerInfo?.amount ? Number(formatEther(stakerInfo.amount)) : 0;
+  const { data: pairsRes } = useQuery({
+    queryKey: ['mlm', 'pairs'],
+    queryFn: () => mlmService.getPairs(),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
 
-  // Backend data
+  const { data: levelsRes } = useQuery({
+    queryKey: ['mlm', 'levels'],
+    queryFn: () => mlmService.getLevels(),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
+
   const w = walletData?.data;
+  const phy = phyPortfolioRes?.data;
+  const history: WalletHistoryItem[] = walletHistoryRes?.data ?? [];
+
+  const pairsData = pairsRes?.data;
+  const totalPairsMatched = pairsData?.totalPairsMatched ?? 0;
+  const totalPairRewards = pairsData?.totalPairRewards ?? 0;
+  const carryForwardLeft = pairsData?.carryForwardLeft ?? 0;
+  const carryForwardRight = pairsData?.carryForwardRight ?? 0;
+
+  const levelsData = levelsRes?.data;
+  const levelRows = levelsData
+    ? Array.from({ length: 10 }, (_, i) => {
+        const key = `level${i + 1}`;
+        const lv = (levelsData as Record<string, { count: number; members: { investmentAmount?: number }[] }>)[key] ?? { count: 0, members: [] };
+        return { level: i + 1, count: lv.count };
+      }).filter((lv) => lv.count > 0)
+    : [];
+  const totalLevelMembers = levelRows.reduce((s, lv) => s + lv.count, 0);
+  const activeLevels = levelRows.length;
 
   return (
-    <>
-      <div className="mb-6">
+    <div className="space-y-6">
+      <div>
         <h1 className="text-2xl md:text-4xl text-white font-bold">Earnings</h1>
         <p className="text-gray-400 mt-1 text-sm">Track your earnings and rewards.</p>
       </div>
 
-      {/* Backend earnings breakdown — uses correct field names from wallet.controller.js */}
+      {/* Platform Earnings */}
       {w && (
-        <div className="mb-8 space-y-4">
-          <h2 className="text-lg font-semibold text-white">Platform Earnings (USDT)</h2>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <EarnCard
-              title="Total Earnings"
-              amount={`$${(w.totalEarnings ?? 0).toFixed(2)}`}
-              usd={`${((w.totalEarnings ?? 0) / Math.max(tokenPriceFmt, 0.0001)).toFixed(0)} PHY`}
-              icon={<TrendingUp size={18} />}
-              accent="green"
-            />
-            <EarnCard
-              title="Pair Matching"
-              amount={`$${(w.pairMatchingBalance ?? 0).toFixed(2)}`}
-              usd="Binary pairs"
-              icon={<GitBranch size={18} />}
-              accent="green"
-            />
-            <EarnCard
-              title="Other Income"
-              amount={`$${(w.otherIncomesBalance ?? 0).toFixed(2)}`}
-              usd="Referral + Level"
-              icon={<Users size={18} />}
-              accent="green"
-            />
-            <EarnCard
-              title="Withdrawable"
-              amount={`$${(w.withdrawableBalance ?? 0).toFixed(2)}`}
-              usd="Available now"
-              icon={<BarChart2 size={18} />}
-              accent="green"
-            />
-          </div>
-
-          {/* Monthly cap progress — from wallet.data.monthlyCap */}
+        <>
+           {/* Monthly Cap */}
           {w.monthlyCap && w.package.monthlyCap > 0 && (
             <div className="rounded-xl border border-emerald-500/20 bg-surface-card p-5">
               <div className="flex items-center justify-between mb-3">
@@ -135,37 +130,137 @@ export default function EarningPage() {
               </div>
               <div className="flex justify-between mt-2 text-xs text-gray-400">
                 <span>${(w.monthlyCap.used ?? 0).toLocaleString()} used</span>
+                <span>${(w.monthlyCap.remaining ?? 0).toLocaleString()} remaining</span>
                 <span>${(w.monthlyCap.limit ?? 0).toLocaleString()} cap</span>
               </div>
             </div>
           )}
+          
+          <div>
+            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Platform Earnings (USDT)</h2>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+              {[
+                { label: 'Total Earnings', value: `$${(w.totalEarnings ?? 0).toFixed(2)}`, icon: <TrendingUp size={16} />, color: 'text-emerald-400' },
+                { label: 'Pair Matching', value: `$${(w.pairMatchingBalance ?? 0).toFixed(2)}`, icon: <GitBranch size={16} />, color: 'text-emerald-400' },
+                { label: 'Other Income', value: `$${(w.otherIncomesBalance ?? 0).toFixed(2)}`, icon: <Users size={16} />, color: 'text-emerald-400' },
+                { label: 'Withdrawable', value: `$${(w.withdrawableBalance ?? 0).toFixed(2)}`, icon: <BarChart2 size={16} />, color: 'text-emerald-400' },
+                { label: 'Pending Withdrawable', value: `$${(w.pendingWithdrawable ?? 0).toFixed(2)}`, icon: <Clock size={16} />, color: 'text-yellow-400' },
+                { label: 'Reward Balance', value: `$${(w.rewardBalance ?? 0).toFixed(2)}`, icon: <Wallet size={16} />, color: 'text-emerald-400' },
+              ].map((s) => (
+                <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4 flex items-center gap-3">
+                  <div className={cn('h-9 w-9 rounded-lg flex items-center justify-center bg-emerald-500/10 shrink-0', s.color)}>
+                    {s.icon}
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-400">{s.label}</p>
+                    <p className="text-lg font-bold text-white">{s.value}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+       
+        </>
+      )}
+
+      {/* PHY Staking Rewards */}
+      {phy && (
+        <div>
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">PHY Staking Rewards</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: 'Reward Balance', value: `${(phy.rewardBalance ?? 0).toLocaleString()} PHY`, icon: <Gift size={16} /> },
+              { label: 'Total Rewards Earned', value: `${(phy.totalRewards ?? 0).toLocaleString()} PHY`, icon: <TrendingUp size={16} /> },
+              { label: 'Unclaimed Rewards', value: `${(phy.rewardSummary?.unclaimedRewards ?? 0).toLocaleString()} PHY`, icon: <Coins size={16} /> },
+              { label: 'Staked Balance', value: `${(phy.stakedBalance ?? 0).toLocaleString()} PHY`, icon: <Wallet size={16} /> },
+            ].map((s) => (
+              <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4 flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg flex items-center justify-center bg-emerald-500/10 text-emerald-400 shrink-0">
+                  {s.icon}
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">{s.label}</p>
+                  <p className="text-base font-bold text-white">{s.value}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* On-chain earnings */}
-      <div className="mb-8">
-        <h2 className="text-lg font-semibold text-white mb-4">On-Chain Earnings (PHY)</h2>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <EarnCard
-            title="Total Chain Earnings"
-            amount={`${Number(totalEarnings).toFixed(2)} Coin`}
-            usd={`$${(Number(totalEarnings) * tokenPriceFmt).toFixed(2)}`}
-            icon={<TrendingUp size={18} />}
-            accent="green"
-          />
-          <EarnCard
-            title="Staked Amount"
-            amount={`${stakedAmount.toFixed(2)} Coin`}
-            usd={`$${(stakedAmount * tokenPriceFmt).toFixed(2)}`}
-            icon={<Coins size={18} />}
-            accent="green"
-          />
+      {/* Pair Matching Summary */}
+      {(totalPairsMatched > 0 || totalPairRewards > 0) && (
+        <div>
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Pair Matching Summary</h2>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { label: 'Total Pairs Matched', value: totalPairsMatched.toLocaleString(), icon: <GitBranch size={16} /> },
+              { label: 'Total Pair Rewards', value: `$${(totalPairRewards ?? 0).toFixed(2)}`, icon: <TrendingUp size={16} /> },
+              { label: 'Carry Forward Left', value: `$${(carryForwardLeft ?? 0).toLocaleString()}`, icon: <BarChart2 size={16} /> },
+              { label: 'Carry Forward Right', value: `$${(carryForwardRight ?? 0).toLocaleString()}`, icon: <BarChart2 size={16} /> },
+            ].map((s) => (
+              <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4 flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg flex items-center justify-center bg-emerald-500/10 text-emerald-400 shrink-0">
+                  {s.icon}
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">{s.label}</p>
+                  <p className="text-base font-bold text-white">{s.value}</p>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
-      <Card className="overflow-hidden">
-        <EarningTable />
-      </Card>
-    </>
+      {/* Level Income Summary */}
+      {activeLevels > 0 && (
+        <div>
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">Level Income Summary</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: 'Active Levels', value: `${activeLevels} / 10`, icon: <Layers size={16} /> },
+              { label: 'Total Level Members', value: totalLevelMembers.toLocaleString(), icon: <Users size={16} /> },
+            ].map((s) => (
+              <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4 flex items-center gap-3">
+                <div className="h-9 w-9 rounded-lg flex items-center justify-center bg-emerald-500/10 text-emerald-400 shrink-0">
+                  {s.icon}
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400">{s.label}</p>
+                  <p className="text-base font-bold text-white">{s.value}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Recent Transaction History */}
+      {history.length > 0 && (
+        <div>
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+            <History size={14} /> Recent Earnings History
+          </h2>
+          <div className="rounded-xl border border-emerald-500/20 bg-surface-card overflow-hidden">
+            <div className="divide-y divide-emerald-500/10">
+              {history.slice(0, 8).map((tx) => (
+                <div key={tx._id} className="flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors">
+                  <div>
+                    <p className="text-sm text-white capitalize">{tx.type?.replace(/_/g, ' ') ?? '—'}</p>
+                    {tx.description && <p className="text-xs text-gray-500 mt-0.5">{tx.description}</p>}
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-emerald-400">+${(tx.amount ?? 0).toFixed(2)}</p>
+                    <p className="text-xs text-gray-500">{tx.createdAt ? format(new Date(tx.createdAt), 'MMM d, yyyy') : '—'}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

@@ -121,9 +121,6 @@ export default function Dashboard() {
                   <AlertCircle size={9} /> No active package
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 text-xs text-gray-400">
-                <Users size={9} /> {directCount} direct referrals
-              </span>
             </div>
           </div>
           <div className="flex items-center gap-2">

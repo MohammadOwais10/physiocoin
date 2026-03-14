@@ -456,23 +456,42 @@ export interface BinaryTeamStats {
 // ─── PHY Token ────────────────────────────────────────────────────────────────
 
 export interface PHYStake {
-  _id: string;
+  id: string;
   amount: number;
-  stakedAt: string;
-  unlockAt: string;
+  lockPeriod: number;
   rewardRate: number;
-  totalRewardEarned: number;
+  startDate: string;
+  endDate: string;
+  remainingDays: number;
+  daysUntilNextReward: number;
+  totalRewards: number;
+  totalValue: number;
   isActive: boolean;
+  isCompleted: boolean;
+  isUnlocked: boolean;
+  isRewardDue: boolean;
   autoRestake: boolean;
-  nextRewardAt?: string;
+  rewardCount: number;
+  lastRewardDate: string;
+  nextRewardDate: string;
+  usdValue: number;
 }
 
 export interface PHYReward {
-  _id: string;
-  stakeId: string;
-  amount: number;
-  rewardedAt: string;
-  status: 'claimed' | 'unclaimed';
+  id: string;
+  stakingId: string;
+  rewardAmount: number;
+  rewardDate: string;
+  rewardType: 'staking' | 'compound' | 'bonus';
+  restaked: boolean;
+  withdrawn: boolean;
+  withdrawalDate?: string;
+  restakeDate?: string;
+  apr: number;
+  lockPeriod: number;
+  stakeAmount: number;
+  usdValue: number;
+  daysSinceReward: number;
 }
 
 /** POST /phy/buy-tokens — buy using internal wallet balance */
