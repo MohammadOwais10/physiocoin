@@ -134,8 +134,8 @@ export default function EarningPage() {
                 />
               </div>
               <div className="flex justify-between mt-2 text-xs text-gray-400">
-                <span>${w.monthlyCap.used.toLocaleString()} used</span>
-                <span>${w.monthlyCap.limit.toLocaleString()} cap</span>
+                <span>${(w.monthlyCap.used ?? 0).toLocaleString()} used</span>
+                <span>${(w.monthlyCap.limit ?? 0).toLocaleString()} cap</span>
               </div>
             </div>
           )}

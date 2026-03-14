@@ -146,7 +146,7 @@ export default function AdminWithdrawalsView() {
                   <tr key={w._id} className="hover:bg-white/5 transition-colors">
                     <td className="px-4 py-3 text-gray-300 text-sm">{getUserLabel(w)}</td>
                     <td className="px-4 py-3 text-right text-white font-semibold">
-                      ${w.amount.toLocaleString()}
+                      ${(w.amount ?? 0).toLocaleString()}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-gray-400 max-w-[160px] truncate">
                       {w.walletAddress}

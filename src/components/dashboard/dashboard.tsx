@@ -255,9 +255,9 @@ export default function Dashboard() {
                   </div>
                   <Bar pct={capPct} color={capReached ? "bg-red-500" : "bg-emerald-500"} />
                   <div className="flex justify-between text-[11px]">
-                    <span className="text-gray-500">${cap.used.toLocaleString()} used</span>
-                    <span className="text-emerald-400">${cap.remaining.toLocaleString()} left</span>
-                    <span className="text-gray-500">${cap.limit.toLocaleString()} limit</span>
+                    <span className="text-gray-500">${(cap.used ?? 0).toLocaleString()} used</span>
+                    <span className="text-emerald-400">${(cap.remaining ?? 0).toLocaleString()} left</span>
+                    <span className="text-gray-500">${(cap.limit ?? 0).toLocaleString()} limit</span>
                   </div>
                 </div>
               )}
@@ -266,7 +266,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-2 gap-2">
                 {[
                   { label: "Monthly Cap",    val: `$${(pkg.monthlyCap ?? 0).toLocaleString()}`,         color: "text-gray-300" },
-                  { label: "Cap Remaining",  val: cap ? `$${cap.remaining.toLocaleString()}` : "—",     color: "text-emerald-400" },
+                  { label: "Cap Remaining",  val: cap ? `$${(cap.remaining ?? 0).toLocaleString()}` : "—",     color: "text-emerald-400" },
                 ].map((s) => (
                   <div key={s.label} className="rounded-lg border border-white/5 bg-white/[0.03] px-3 py-2">
                     <p className="text-[10px] text-gray-500 mb-0.5">{s.label}</p>
@@ -330,7 +330,7 @@ export default function Dashboard() {
           {/* Total */}
           <div className="mt-4 pt-4 border-t border-white/5 flex items-center justify-between">
             <span className="text-xs text-gray-500">Total Earnings</span>
-            <span className="text-base font-bold text-white">${totalEarnings.toLocaleString()}</span>
+            <span className="text-base font-bold text-white">${(totalEarnings ?? 0).toLocaleString()}</span>
           </div>
         </div>
       </div>

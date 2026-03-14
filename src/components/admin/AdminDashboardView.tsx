@@ -306,7 +306,7 @@ export default function AdminDashboardView() {
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-bold text-white">${w.amount.toLocaleString()}</p>
+                      <p className="text-sm font-bold text-white">${(w.amount ?? 0).toLocaleString()}</p>
                       <span className="text-[10px] text-yellow-400 font-medium">pending</span>
                     </div>
                   </div>

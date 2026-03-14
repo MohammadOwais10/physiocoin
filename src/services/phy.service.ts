@@ -1,15 +1,15 @@
 import { api } from '@/lib/api';
-import type { PHYBuyFromBalancePayload, PHYBuyWithUSDTPayload, PHYStakePayload, PHYWithdrawPayload } from '@/types/backend';
+import type { PHYBuyFromBalancePayload, PHYBuyUSDTPayload, PHYStakePayload, PHYWithdrawPayload } from '@/types/backend';
 
 export const phyService = {
   getTokenInfo: () => api.get('/phy/token-info').then((r) => r.data),
-  // Buy from internal wallet balance
-  buyFromBalance: (payload: PHYBuyFromBalancePayload) =>
-    api.post('/phy/buy-from-balance', payload).then((r) => r.data),
-  // Buy with external USDT transaction
-  buyWithUSDT: (payload: PHYBuyWithUSDTPayload) =>
-    api.post('/phy/buy-from-usdt', payload).then((r) => r.data),
-  getBalance: () => api.get('/phy/balance').then((r) => r.data),
+  // Buy tokens using internal wallet balance
+  buyTokens: (payload: PHYBuyFromBalancePayload) =>
+    api.post('/phy/buy-tokens', payload).then((r) => r.data),
+  // Buy with on-chain USDT — backend expects { txHash, tokenContract, senderAddress }
+  buyUSDT: (payload: PHYBuyUSDTPayload) =>
+    api.post('/phy/buy-usdt', payload).then((r) => r.data),
+  getWallet: () => api.get('/phy/wallet').then((r) => r.data),
   getPortfolio: () => api.get('/phy/portfolio').then((r) => r.data),
   stake: (payload: PHYStakePayload) => api.post('/phy/stake', payload).then((r) => r.data),
   getStakes: () => api.get('/phy/stakes').then((r) => r.data),

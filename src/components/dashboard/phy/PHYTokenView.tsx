@@ -1,18 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Loader2, Coins, Lock, Unlock, RotateCcw, TrendingUp, Gift } from 'lucide-react';
+import { Loader2, Coins, Lock, Unlock, RotateCcw, TrendingUp, Gift, Wallet, DollarSign, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib';
 import { phyService } from '@/services/phy.service';
 import { getApiError } from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { format } from 'date-fns';
 import type { PHYStake, PHYReward } from '@/types/backend';
+import { useAppKitAccount, useAppKit, useAppKitProvider } from '@reown/appkit/react';
+import { useWriteContract, useWaitForTransactionReceipt, useChainId } from 'wagmi';
+import { parseUnits } from 'viem';
+import { bsc, bscTestnet } from '@reown/appkit/networks';
+
+const COMPANY_WALLET = (process.env.NEXT_PUBLIC_COMPANY_WALLET ||
+  '0x196F73655f0FAD29a0EB938c826539560530b32B') as `0x${string}`;
+
+const USDT_CONTRACT = (process.env.NEXT_PUBLIC_USDT_CONTRACT ||
+  '0x1F71139BACbf9Ab15d239342f7783C69951736f7') as `0x${string}`;
+
+const ERC20_ABI = [
+  {
+    name: 'transfer',
+    type: 'function',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'to', type: 'address' },
+      { name: 'amount', type: 'uint256' },
+    ],
+    outputs: [{ name: '', type: 'bool' }],
+  },
+] as const;
 
 const stakeSchema = z.object({
   amount: z.number({ invalid_type_error: 'Enter a valid amount' }).positive(),
@@ -25,10 +48,26 @@ const withdrawSchema = z.object({
 });
 type WithdrawForm = z.infer<typeof withdrawSchema>;
 
+const buyTokensSchema = z.object({
+  amount: z.number({ invalid_type_error: 'Enter a valid amount' }).positive(),
+  useFullBalance: z.boolean(),
+});
+type BuyTokensForm = z.infer<typeof buyTokensSchema>;
+
 export default function PHYTokenView() {
   const qc = useQueryClient();
   const { isAuthenticated } = useAuth();
-  const [tab, setTab] = useState<'portfolio' | 'stake' | 'rewards' | 'withdraw'>('portfolio');
+  const [tab, setTab] = useState<'portfolio' | 'buy' | 'stake' | 'rewards' | 'withdraw'>('portfolio');
+
+  // Wallet / on-chain state
+  const { address, isConnected } = useAppKitAccount();
+  const { open } = useAppKit();
+  const { walletProvider } = useAppKitProvider<{
+    request: (args: { method: string; params?: unknown }) => Promise<unknown>;
+  }>('eip155');
+  const chainId = useChainId();
+  const networkName = chainId === bscTestnet.id ? 'BSC Testnet' : chainId === bsc.id ? 'BSC Mainnet' : `Chain ${chainId}`;
+  const [usdtInputAmount, setUsdtInputAmount] = useState('');
 
   const { data: tokenInfoRes } = useQuery({
     queryKey: ['phy', 'token-info'],
@@ -57,8 +96,16 @@ export default function PHYTokenView() {
     staleTime: 30_000,
   });
 
+  const { data: walletRes, isLoading: walletLoading } = useQuery({
+    queryKey: ['phy', 'wallet'],
+    queryFn: () => phyService.getWallet(),
+    enabled: isAuthenticated,
+    staleTime: 30_000,
+  });
+
   const stakeForm = useForm<StakeForm>({ resolver: zodResolver(stakeSchema) });
   const withdrawForm = useForm<WithdrawForm>({ resolver: zodResolver(withdrawSchema) });
+  const buyTokensForm = useForm<BuyTokensForm>({ resolver: zodResolver(buyTokensSchema) });
 
   const stakeMutation = useMutation({
     mutationFn: phyService.stake,
@@ -98,12 +145,100 @@ export default function PHYTokenView() {
     onError: (err) => toast.error(getApiError(err)),
   });
 
+  const buyTokensMutation = useMutation({
+    mutationFn: phyService.buyTokens,
+    onSuccess: () => {
+      toast.success('Tokens purchased successfully!');
+      buyTokensForm.reset();
+      qc.invalidateQueries({ queryKey: ['phy'] });
+    },
+    onError: (err) => toast.error(getApiError(err)),
+  });
+
+  // wagmi — write USDT transfer on-chain
+  const {
+    writeContract,
+    data: txHashFromWrite,
+    isPending: isSending,
+    reset: resetWrite,
+    error: writeError,
+  } = useWriteContract();
+
+  const {
+    isLoading: isConfirming,
+    isSuccess: isConfirmed,
+    data: receipt,
+  } = useWaitForTransactionReceipt({ hash: txHashFromWrite, confirmations: 1 });
+
+  // Backend mutation for /phy/buy-from-usdt
+  const buyUSDTMutation = useMutation({
+    mutationFn: phyService.buyUSDT,
+    onSuccess: () => {
+      toast.success('PHY tokens purchased with USDT!');
+      setUsdtInputAmount('');
+      resetWrite();
+      qc.invalidateQueries({ queryKey: ['phy'] });
+    },
+    onError: (err) => toast.error(getApiError(err)),
+  });
+
+  // Auto-submit to backend once on-chain tx confirms
+  useEffect(() => {
+    if (isConfirmed && receipt && address) {
+      buyUSDTMutation.mutate({
+        txHash: receipt.transactionHash,
+        tokenContract: USDT_CONTRACT,
+        senderAddress: address,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConfirmed]);
+
+  // Show wallet errors
+  useEffect(() => {
+    if (writeError) {
+      const msg = (writeError as unknown as { shortMessage?: string }).shortMessage || writeError.message || 'Transaction failed';
+      toast.error(msg);
+    }
+  }, [writeError]);
+
   const tokenInfo = tokenInfoRes?.data;
   const portfolio = portfolioRes?.data;
-  // getStakes returns { stakes: [], count } — array is nested under stakes
+  const wallet = walletRes?.data;
   const stakes: PHYStake[] = stakesRes?.data?.stakes ?? [];
-  // getRewards returns { rewards: [], count, totalUnclaimed } — array is nested under rewards
   const rewards: PHYReward[] = rewardsRes?.data?.rewards ?? [];
+
+  // Send USDT on-chain (same flow as package purchase)
+  const handleSendUSDT = async () => {
+    if (!isConnected || !address) { open(); return; }
+    const amt = parseFloat(usdtInputAmount);
+    if (isNaN(amt) || amt <= 0) { toast.error('Enter a valid amount'); return; }
+
+    if (walletProvider) {
+      try {
+        await walletProvider.request({
+          method: 'wallet_watchAsset',
+          params: { type: 'ERC20', options: { address: USDT_CONTRACT, symbol: 'USDT', decimals: 18 } } as never,
+        });
+      } catch { /* ignore — some wallets don't support this */ }
+    }
+
+    writeContract({
+      address: USDT_CONTRACT,
+      abi: ERC20_ABI,
+      functionName: 'transfer',
+      args: [COMPANY_WALLET, parseUnits(usdtInputAmount, 18)],
+    });
+  };
+
+  const isUSDTProcessing = isSending || isConfirming || buyUSDTMutation.isPending;
+  const usdtStatusLabel = isSending
+    ? 'Waiting for wallet approval…'
+    : isConfirming
+    ? 'Confirming on-chain…'
+    : buyUSDTMutation.isPending
+    ? 'Crediting PHY tokens…'
+    : null;
 
   return (
     <div className="space-y-6">
@@ -133,7 +268,7 @@ export default function PHYTokenView() {
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-emerald-500/20 overflow-x-auto">
-        {(['portfolio', 'stake', 'rewards', 'withdraw'] as const).map((t) => (
+        {(['portfolio', 'buy', 'stake', 'rewards', 'withdraw'] as const).map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -171,6 +306,171 @@ export default function PHYTokenView() {
           ) : (
             <div className="text-center text-gray-500 py-12">No portfolio data. Purchase PHY tokens to get started.</div>
           )}
+        </div>
+      )}
+
+      {/* Buy */}
+      {tab === 'buy' && (
+        <div className="space-y-6">
+          {/* Wallet Info */}
+          <div className="rounded-xl border border-emerald-500/20 bg-surface-card p-6">
+            <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+              <Wallet size={18} className="text-emerald-400" />Wallet Information
+            </h3>
+            {walletLoading ? (
+              <div className="flex justify-center py-8"><Loader2 className="animate-spin text-emerald-400" size={24} /></div>
+            ) : wallet ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs text-gray-400 mb-1">Available Balance</p>
+                  <p className="text-lg font-bold text-emerald-400">${(wallet.balance ?? 0).toLocaleString()}</p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-400 mb-1">Currency</p>
+                  <p className="text-lg font-bold text-white">{wallet.currency || 'USD'}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center text-gray-500 py-8">No wallet information available.</div>
+            )}
+          </div>
+
+          {/* Buy Tokens with Balance */}
+          <div className="rounded-xl border border-emerald-500/20 bg-surface-card p-6 max-w-md">
+            <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+              <DollarSign size={18} className="text-emerald-400" />Buy PHY Tokens
+            </h3>
+            <p className="text-sm text-gray-400 mb-4">Purchase PHY tokens using your wallet balance</p>
+            <form onSubmit={buyTokensForm.handleSubmit((d) => buyTokensMutation.mutate(d))} className="space-y-4">
+              <div>
+                <label className="text-sm font-medium text-gray-300 mb-1.5 block">Amount (USD)</label>
+                <input
+                  {...buyTokensForm.register('amount', { valueAsNumber: true })}
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  className="w-full rounded-lg border border-emerald-500/30 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-emerald-500"
+                />
+                {buyTokensForm.formState.errors.amount && (
+                  <p className="mt-1 text-xs text-red-400">{buyTokensForm.formState.errors.amount.message}</p>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  {...buyTokensForm.register('useFullBalance')}
+                  type="checkbox"
+                  id="useFullBalance"
+                  className="rounded border-emerald-500/30 bg-white/5 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-0"
+                />
+                <label htmlFor="useFullBalance" className="text-sm text-gray-300">Use full balance</label>
+              </div>
+              <button
+                type="submit"
+                disabled={buyTokensMutation.isPending}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-700 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+              >
+                {buyTokensMutation.isPending && <Loader2 size={14} className="animate-spin" />}
+                Buy Tokens
+              </button>
+            </form>
+          </div>
+
+          {/* Buy with USDT — real on-chain flow (same as package purchase) */}
+          <div className="rounded-xl border border-emerald-500/20 bg-surface-card p-6 max-w-md">
+            <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+              <Coins size={18} className="text-emerald-400" />Buy with USDT
+            </h3>
+            <p className="text-sm text-gray-400 mb-4">
+              Send USDT on BSC to receive PHY tokens at the current price.
+            </p>
+
+            <div className="space-y-4">
+              {/* Amount input */}
+              <div>
+                <label className="text-sm font-medium text-gray-300 mb-1.5 block">Amount (USDT)</label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm font-medium">$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={usdtInputAmount}
+                    onChange={(e) => setUsdtInputAmount(e.target.value)}
+                    placeholder="0.00"
+                    disabled={isUSDTProcessing}
+                    className="w-full rounded-lg border border-emerald-500/30 bg-white/5 pl-7 pr-4 py-2.5 text-sm text-white placeholder-gray-500 outline-none focus:border-emerald-500 disabled:opacity-50 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                </div>
+                {tokenInfo?.price && usdtInputAmount && parseFloat(usdtInputAmount) > 0 && (
+                  <p className="mt-1 text-xs text-emerald-400">
+                    ≈ {(parseFloat(usdtInputAmount) / tokenInfo.price).toLocaleString()} PHY
+                  </p>
+                )}
+              </div>
+
+              {/* Transaction details */}
+              <div className="rounded-lg border border-yellow-500/20 bg-yellow-500/5 p-3 text-xs text-gray-300 space-y-1.5">
+                <p className="font-semibold text-yellow-400 mb-1">Transaction details</p>
+                <div className="flex justify-between gap-2">
+                  <span className="text-gray-400 shrink-0">To (company wallet):</span>
+                  <span className="font-mono text-white break-all text-right">{COMPANY_WALLET}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-gray-400 shrink-0">Token contract:</span>
+                  <span className="font-mono text-white break-all text-right">{USDT_CONTRACT}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-400">Network:</span>
+                  <span className="text-white">{networkName}</span>
+                </div>
+                {isConnected && address && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-gray-400 shrink-0">From:</span>
+                    <span className="font-mono text-white break-all text-right">{address}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Status */}
+              {usdtStatusLabel && (
+                <div className="flex items-center gap-2 text-sm text-emerald-400">
+                  <Loader2 size={14} className="animate-spin" />
+                  {usdtStatusLabel}
+                </div>
+              )}
+
+              {/* Success */}
+              {isConfirmed && !buyUSDTMutation.isPending && (
+                <div className="flex items-center gap-2 text-sm text-emerald-400">
+                  <CheckCircle2 size={14} />
+                  Transaction confirmed! PHY tokens are being credited…
+                </div>
+              )}
+
+              {/* Action button */}
+              {!isConnected ? (
+                <button
+                  onClick={() => open()}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-700 py-2.5 text-sm font-semibold text-white"
+                >
+                  <Wallet size={14} /> Connect Wallet
+                </button>
+              ) : (
+                <button
+                  onClick={handleSendUSDT}
+                  disabled={isUSDTProcessing || !usdtInputAmount || parseFloat(usdtInputAmount) <= 0}
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-700 py-2.5 text-sm font-semibold text-white disabled:opacity-50 hover:opacity-90 transition"
+                >
+                  {isUSDTProcessing ? <Loader2 size={14} className="animate-spin" /> : <Coins size={14} />}
+                  {isUSDTProcessing ? 'Processing…' : 'Send USDT & Get PHY'}
+                </button>
+              )}
+
+              <p className="text-center text-xs text-gray-500">
+                Your wallet will open to confirm the USDT transfer. PHY tokens are credited automatically after on-chain confirmation.
+              </p>
+            </div>
+          </div>
         </div>
       )}
 
@@ -219,10 +519,10 @@ export default function PHYTokenView() {
                   <div key={s._id} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4">
                     <div className="flex items-start justify-between gap-3 flex-wrap">
                       <div>
-                        <p className="font-semibold text-white">{s.amount.toLocaleString()} PHY staked</p>
+                        <p className="font-semibold text-white">{(s.amount ?? 0).toLocaleString()} PHY staked</p>
                         <p className="text-xs text-gray-400 mt-0.5">Reward: {s.rewardRate}% every 2 months</p>
                         <p className="text-xs text-gray-400">Unlocks: {s.unlockAt ? format(new Date(s.unlockAt), 'MMM d, yyyy') : '—'}</p>
-                        <p className="text-xs text-emerald-400 mt-1">Earned: {s.totalRewardEarned.toLocaleString()} PHY</p>
+                        <p className="text-xs text-emerald-400 mt-1">Earned: {(s.totalRewardEarned ?? 0).toLocaleString()} PHY</p>
                       </div>
                       <div className="flex gap-2 flex-wrap">
                         <button
@@ -270,7 +570,7 @@ export default function PHYTokenView() {
               <tbody className="divide-y divide-emerald-500/10">
                 {rewards.map((r) => (
                   <tr key={r._id} className="hover:bg-white/5">
-                    <td className="px-4 py-3 font-semibold text-emerald-400">{r.amount.toLocaleString()} PHY</td>
+                    <td className="px-4 py-3 font-semibold text-emerald-400">{(r.amount ?? 0).toLocaleString()} PHY</td>
                     <td className="px-4 py-3 capitalize text-gray-300">{r.status}</td>
                     <td className="px-4 py-3 text-right text-gray-400">{r.rewardedAt ? format(new Date(r.rewardedAt), 'MMM d, yyyy') : '—'}</td>
                   </tr>

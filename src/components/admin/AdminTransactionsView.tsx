@@ -72,7 +72,7 @@ export default function AdminTransactionsView() {
                     <td className="px-4 py-3 text-emerald-400 capitalize">{tx.type}</td>
                     <td className="px-4 py-3 text-gray-300 capitalize">{tx.packageType ?? '—'}</td>
                     <td className="px-4 py-3 text-right text-white font-semibold">
-                      ${tx.amount.toLocaleString()}
+                      ${(tx.amount ?? 0).toLocaleString()}
                     </td>
                     <td className="px-4 py-3 text-center">
                       <span
