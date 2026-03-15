@@ -1,151 +1,186 @@
 "use client";
-import React from "react";
-import { MagicCard } from "../ui/magic-card";
-import { Globe, ArrowLeftRight, ShieldCheck, Sprout } from "lucide-react";
 
-const visionPoints = [
-  {
-    icon: Globe,
-    title: "Global Digital Ecosystem",
-    description: "Remove barriers between traditional finance and decentralized finance"
-  },
-  {
-    icon: ArrowLeftRight,
-    title: "Borderless Transactions",
-    description: "Enable borderless digital transactions with ultra-fast speeds and minimal costs"
-  },
-  {
-    icon: ShieldCheck,
-    title: "Trust & Security",
-    description: "Build trust through transparency and secure infrastructure"
-  },
-  {
-    icon: Sprout,
-    title: "Economic Opportunities",
-    description: "Create economic opportunities through blockchain adoption"
-  }
+const goals = [
+  { n: "01", title: "Remove Barriers",       desc: "Bridge traditional finance and decentralized systems for everyone, everywhere." },
+  { n: "02", title: "Borderless Value",       desc: "Send and receive value across any border instantly, without middlemen." },
+  { n: "03", title: "Economic Opportunity",   desc: "Create real wealth-building opportunities through open blockchain adoption." },
+  { n: "04", title: "Trust by Design",        desc: "Transparent, verifiable, and secure infrastructure that never sleeps." },
 ];
 
-const features = [
-  "Ultra-fast transaction speeds",
-  "Minimal transaction costs", 
-  "Strong network security",
-  "Practical real-world applications"
-];
-
-const blockchainInfo = [
-  {
-    title: "Built on Binance Smart Chain",
-    description: "Physio Coin is a native cryptocurrency token built on the Binance Smart Chain (BSC) network. BSC is one of the most popular and widely used blockchain networks in the world today.",
-    features: [
-      "Very low transaction fees",
-      "Much faster processing speeds compared to older networks like Ethereum",
-      "Supports thousands of decentralized applications (DApps)",
-      "Can interact with other blockchain networks and assets"
-    ]
-  },
-  {
-    title: "Proof of Staked Authority (PoSA)",
-    description: "BSC uses a consensus system called Proof of Staked Authority (PoSA). This system keeps the network safe, stable, and fast by using trusted validators who verify every transaction on the blockchain.",
-    features: [
-      "The network can handle growing transaction volumes without slowing down",
-      "Every transaction is checked and confirmed by trusted network validators",
-      "No single person or company controls the network - decentralized"
-    ]
-  }
+const specs = [
+  { label: "Network",      value: "Binance Smart Chain" },
+  { label: "Standard",     value: "BEP-20 Token" },
+  { label: "Consensus",    value: "Proof of Staked Authority" },
+  { label: "Speed",        value: "~3 Second Finality" },
+  { label: "Supply",       value: "710 Million (Fixed)" },
+  { label: "Token Price",  value: "0.17 USD" },
 ];
 
 export default function VisionMission({ id }: { id: string }) {
   return (
-    <div id={id} className="bg-transparent min-h-screen text-white py-[50px] md:pt-[150px]">
-      <div className="max-w-6xl mx-auto px-4">
-        {/* Header */}
-        <div className="text-center mb-20">
-          <h2 data-aos="fade-right" className="text-[40px] md:text-[64px] font-[700] mb-4">
-            Vision & Mission
-          </h2>
-          <p data-aos="fade-left" className="text-left sm:text-center max-w-5xl mx-auto text-[18px] sm:text-[24px] font-[500] text-gray-300 mb-8">
-            Physio Coin envisions a world where digital assets empower communities, strengthen businesses, and unlock financial freedom without limitations.
+    <section id={id} className="text-white overflow-hidden">
+
+      {/* ════════════════════════════════ VISION ══ */}
+      <div className="relative py-24 md:py-36 border-t border-white/5">
+
+        {/* Full-bleed huge title behind content */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden">
+          <p className="text-[22vw] font-black text-white/[0.025] tracking-tighter leading-none whitespace-nowrap">
+            VISION
           </p>
         </div>
 
-        {/* Vision Points */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-          {visionPoints.map((point, index) => {
-            const Icon = point.icon;
-            return (
-              <MagicCard key={index} className="p-6 h-full" gradientSize={150}>
-                <div className="flex flex-col items-center text-center">
-                  <div className="mb-4 text-green-400">
-                    <Icon size={32} />
-                  </div>
-                  <h3 className="text-[20px] font-bold mb-3 text-white">
-                    {point.title}
-                  </h3>
-                  <p className="text-gray-300 text-sm leading-relaxed">
-                    {point.description}
-                  </p>
-                </div>
-              </MagicCard>
-            );
-          })}
-        </div>
+        <div className="max-w-6xl mx-auto px-4 relative">
 
-        {/* Key Features */}
-        <div className="mb-20">
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {features.map((feature, index) => (
-              <MagicCard key={index} className="p-4 text-center">
-                <div className="w-3 h-3 bg-green-400 rounded-full mx-auto mb-3"></div>
-                <p className="text-white font-medium">{feature}</p>
-              </MagicCard>
-            ))}
-          </div>
-        </div>
-
-        {/* Blockchain Information */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-20">
-          {blockchainInfo.map((info, index) => (
-            <MagicCard key={index} className="p-6" gradientSize={150}>
-              <h3 className="text-[24px] font-bold mb-4 text-green-400">
-                {info.title}
-              </h3>
-              <p className="text-gray-300 mb-6 leading-relaxed">
-                {info.description}
-              </p>
-              <div className="space-y-3">
-                {info.features.map((feature, featureIndex) => (
-                  <div key={featureIndex} className="flex items-start gap-3">
-                    <div className="w-2 h-2 bg-green-400 rounded-full mt-2 flex-shrink-0"></div>
-                    <span className="text-gray-300 text-sm">{feature}</span>
-                  </div>
-                ))}
-              </div>
-            </MagicCard>
-          ))}
-        </div>
-
-        {/* Mission Statement */}
-        <div className="text-center">
-          <MagicCard className="p-12 bg-gradient-to-r from-green-600/20 to-green-600/20">
-            <h3 className="text-[32px] font-bold mb-6 text-white">
-              Our Mission
-            </h3>
-            <p className="text-[18px] text-gray-300 max-w-3xl mx-auto leading-relaxed mb-6">
-              Our mission is to build a scalable and secure blockchain-powered financial framework that delivers practical solutions for the modern digital economy.
-            </p>
-            <p className="text-[16px] text-gray-400 max-w-2xl mx-auto">
-              By building on BSC, Physio Coin gives users a smooth experience for trading, payments, and future blockchain services — all without paying high fees or waiting long for transactions to complete.
-            </p>
-            <div className="mt-8 pt-6 border-t border-gray-600">
-              <p className="text-[20px] text-white font-medium">
-                In simple words: Physio Coin runs on a network that is built to last — reliable, secure, and ready for the future of digital finance
-              </p>
+          {/* Label + headline */}
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-20">
+            <div>
+              <span className="text-green-400 text-xs tracking-[0.3em] uppercase font-bold">Our Vision</span>
+              <h2 className="mt-3 text-[52px] md:text-[76px] font-black leading-[0.95] tracking-tight">
+                Simple.<br />
+                <span className="[-webkit-text-stroke:2px_#22c55e] text-transparent">Accessible.</span><br />
+                Powerful.
+              </h2>
             </div>
-          </MagicCard>
+            <p className="text-gray-400 text-[16px] leading-relaxed max-w-sm md:text-right">
+              Physio Coin envisions a globally recognized digital ecosystem where blockchain technology becomes simple, accessible, and beneficial for everyone.
+            </p>
+          </div>
+
+          {/* Goals — horizontal rule list */}
+          <div className="space-y-0">
+            {goals.map((g, i) => (
+              <div
+                key={i}
+                className="group flex-col md:flex-row flex items-start gap-6 py-2 md:py-6 border-t border-white/8 hover:border-green-500/30 transition-colors duration-300 cursor-default"
+              >
+                <div>
+                <span className="text-green-500/40 text-xs font-bold mt-1 shrink-0 group-hover:text-green-400 transition-colors">
+                  {g.n}
+                </span>
+                <h3 className="text-white font-bold text-[18px] w-48 shrink-0 group-hover:text-green-400 transition-colors">
+                  {g.title}
+                </h3>
+                </div>
+                <div>
+                <p className="text-gray-500 text-[15px] leading-relaxed group-hover:text-gray-300 transition-colors">
+                  {g.desc}
+                </p>
+                <span className="ml-auto text-white/10 group-hover:text-green-500/50 transition-colors text-xl shrink-0 mt-0.5">
+                  →
+                </span>
+                </div>
+              </div>
+            ))}
+            <div className="border-t border-white/8" />
+          </div>
+
         </div>
       </div>
-    </div>
+
+      {/* ════════════════════════════════ MISSION ══ */}
+      <div className="relative bg-green-500 text-black py-20 md:py-32 overflow-hidden">
+
+        {/* decorative circle */}
+        <div className="absolute -right-32 top-1/2 -translate-y-1/2 h-[500px] w-[500px] rounded-full border-[60px] border-black/10" />
+        <div className="absolute -right-16 top-1/2 -translate-y-1/2 h-[300px] w-[300px] rounded-full border-[40px] border-black/8" />
+
+        <div className="max-w-6xl mx-auto px-4 relative">
+
+          <div className="max-w-3xl">
+            <span className="text-black/50 text-xs tracking-[0.3em] uppercase font-bold">Our Mission</span>
+            <h2 className="mt-4 text-[42px] md:text-[62px] font-black leading-[1.0] tracking-tight mb-8">
+              Scalable. Secure.<br />Built to last.
+            </h2>
+            <p className="text-black/70 text-[18px] leading-relaxed mb-6 max-w-xl">
+              Our mission is to build a scalable and secure blockchain-powered financial framework that delivers practical solutions for the modern digital economy — without high fees or long wait times.
+            </p>
+            <p className="text-black/60 text-[15px] leading-relaxed max-w-lg">
+              Committed to long-term sustainability, continuous innovation, and user-first development. Physio Coin focuses on real-world usability, not speculation.
+            </p>
+
+            {/* Inline stats */}
+            <div className="flex flex-wrap gap-10 mt-12 pt-10 border-t border-black/15">
+              {[
+                { v: "710M",  l: "Fixed Supply"     },
+                { v: "0.17$", l: "Token Price"       },
+                { v: "60mo",  l: "Leadership Rewards"},
+                { v: "10%",   l: "Referral Bonus"    },
+              ].map((s, i) => (
+                <div key={i}>
+                  <p className="text-[32px] font-black leading-none">{s.v}</p>
+                  <p className="text-black/50 text-sm mt-1">{s.l}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      {/* ════════════════════════════════ BLOCKCHAIN ══ */}
+      <div className="relative py-24 md:py-36 border-t border-white/5">
+
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none overflow-hidden">
+          <p className="text-[12vw] font-black text-white/[0.02] tracking-tighter leading-none whitespace-nowrap">
+            BLOCKCHAIN
+          </p>
+        </div>
+
+        <div className="max-w-6xl mx-auto px-4 relative">
+
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-16">
+            <div>
+              <span className="text-green-400 text-xs tracking-[0.3em] uppercase font-bold">Built On</span>
+              <h2 className="mt-3 text-[42px] md:text-[62px] font-black leading-tight tracking-tight">
+                Binance<br />Smart Chain
+              </h2>
+            </div>
+            <div className="flex items-center gap-2 self-start md:self-auto">
+              <span className="h-2 w-2 rounded-full bg-green-400 animate-pulse" />
+              <span className="text-green-400 text-sm font-semibold">Network Online</span>
+            </div>
+          </div>
+
+          {/* Two column: description left, spec table right */}
+          <div className="grid md:grid-cols-2 gap-16 items-start">
+
+            <div className="space-y-5">
+              <p className="text-gray-300 text-[17px] leading-relaxed">
+                Physio Coin is a native BEP-20 token on the Binance Smart Chain — one of the most widely used blockchain networks globally. BSC is renowned for ultra-low fees and lightning-fast transaction speeds.
+              </p>
+              <p className="text-gray-500 text-[15px] leading-relaxed">
+                BSC uses Proof of Staked Authority (PoSA), a consensus model that keeps the network safe, stable, and fast using trusted validators — giving Physio Coin a rock-solid technical foundation.
+              </p>
+              <p className="text-gray-500 text-[15px] leading-relaxed">
+                With cross-chain compatibility and support for thousands of DApps, Physio Coin is positioned to grow across the entire decentralized ecosystem.
+              </p>
+            </div>
+
+            {/* Spec table — terminal feel */}
+            <div className="rounded-2xl border border-white/8 overflow-hidden font-mono text-sm">
+              <div className="bg-white/[0.03] border-b border-white/8 px-5 py-3 flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500/60" />
+                <span className="h-2.5 w-2.5 rounded-full bg-yellow-500/60" />
+                <span className="h-2.5 w-2.5 rounded-full bg-green-500/60" />
+                <span className="ml-3 text-gray-500 text-xs">phyc.specs</span>
+              </div>
+              {specs.map((s, i) => (
+                <div
+                  key={i}
+                  className="flex items-center border-b border-white/5 last:border-0 px-5 py-3.5 hover:bg-white/[0.02] transition-colors"
+                >
+                  <span className="text-green-500/60 w-36 shrink-0 text-xs">{s.label}</span>
+                  <span className="text-gray-200 text-xs">{s.value}</span>
+                </div>
+              ))}
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+
+    </section>
   );
 }

@@ -1,170 +1,153 @@
-"use client"
-import React from "react";
-import { MagicCard } from "../ui/magic-card";
-import { PieChart, Pie, Cell, Legend, Tooltip, ResponsiveContainer } from "recharts";
+"use client";
+import { useState } from "react";
 import Image from "next/image";
 
+const allocations = [
+  { name: "ICO",            pct: 45, color: "#22c55e", bg: "bg-green-500",  desc: "Public token sale — the primary distribution event" },
+  { name: "Core Team",      pct: 15, color: "#818cf8", bg: "bg-indigo-400", desc: "Reserved for founding team & long-term contributors"  },
+  { name: "Marketing",      pct: 15, color: "#fb923c", bg: "bg-orange-400", desc: "Global marketing, campaigns & brand growth"           },
+  { name: "After ICO",      pct: 15, color: "#f87171", bg: "bg-red-400",    desc: "Post-launch ecosystem reserve"                        },
+  { name: "Adv & Partner",  pct: 10, color: "#facc15", bg: "bg-yellow-400", desc: "Advisors, strategic partners & integrations"          },
+];
 
-const data = {
-  supply: "710 Million",
-  presalePrice: "$0.17",
-  publicPrice: "$0.17",
-  chartData: [
-    {
-      name: "Core Team",
-      value: 15,
-      color: "text-[#6E2CCB]",
-      bg: "linear-gradient(90deg, #6E2CCB 0%, rgba(110, 44, 203, 0) 102.47%)",
-      width: "169px",
-    },
-    {
-      name: "Marketing",
-      value: 15,
-      color: "text-[#FD9A01]",
-      bg: "linear-gradient(90deg, #FD9A01 0%, rgba(253, 154, 1, 0) 102.47%)",
-      width: "169px",
-    },
-    {
-      name: "Adv & Partner",
-      value: 10,
-      color: "text-[#FFBB28]",
-      bg: "linear-gradient(90deg, #FFBB28 0%, rgba(255, 187, 40, 0) 102.47%)",
-      width: "120px",
-    },
-    {
-      name: "ICO",
-      value: 45,
-      color: "text-[#5248EF]",
-      bg: "linear-gradient(90deg, #5248EF 0%, rgba(82, 72, 239, 0) 102.47%)",
-      width: "247px",
-    },
-    {
-      name: "After ICO",
-      value: 15,
-      color: "text-[#CD3939]",
-      bg: "linear-gradient(90deg, #CD3939 0%, rgba(205, 57, 57, 0) 102.47%)",
-      width: "169px",
-    },
-  ],
-  prices: [
-    { label: "Token Name", value: "Physio Coin" },
-    { label: "Symbol", value: "PHYC" },
-    { label: "Token Supply", value: "710 Million" },
-    { label: "Token Type", value: "BEP-20" },
-    { label: "Blockchain", value: "Binance Smart Chain" },
-    { label: "Token Price", value: "0.17 USD" },
-  ],
-};
+const specs = [
+  { label: "Name",       value: "Physio Coin"        },
+  { label: "Symbol",     value: "PHYC"               },
+  { label: "Supply",     value: "710,000,000"         },
+  { label: "Standard",   value: "BEP-20"             },
+  { label: "Network",    value: "Binance Smart Chain" },
+  { label: "Price",      value: "$0.17 USD"           },
+];
 
+export default function TokenomicsPage({ id }: { id: string }) {
+  const [hovered, setHovered] = useState<number | null>(null);
 
-
-const TokenomicsPage = ({ id }: { id: string }) => {
   return (
-    <div id={id} className="container mx-auto py-10 md:py-20 relative">
-            <div className="absolute hidden md:flex  inset-0 bg-[radial-gradient(circle,_#ffffff15_1px,_transparent_1px)] bg-[length:24px_24px]"></div>
+    <section id={id} className="relative text-white py-20 md:py-28 overflow-hidden">
 
-      <div className="text-white  flex flex-col items-center justify-center space-y-6">
-        <div className="text-left sm:text-center">
-          <h2
-            data-aos="fade-right"
-            className="text-white text-[40px] md:text-[64px] font-bold"
-          >
-            Tokenomics
-          </h2>
-          <h3
-            data-aos="fade-left"
-            className="text-green-500 text-[30px] md:text-[40px] font-bold"
-          >
-            Supply: {data.supply}
-          </h3>
+      <div className="max-w-6xl mx-auto px-4">
+
+        {/* ── Header ── */}
+        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-16">
+          <div>
+            <p className="text-green-400 text-xs font-bold uppercase tracking-[0.3em] mb-3">Token Economics</p>
+            <h2 className="text-[48px] md:text-[72px] font-black tracking-tight leading-none">
+              Tokenomics
+            </h2>
+          </div>
+          <div className="flex items-center gap-4 self-start md:self-auto">
+            <Image src="/images/home/logo.png" alt="PHYC" width={48} height={48} className="object-contain" />
+            <div>
+              <p className="text-3xl font-black text-white leading-none">710M</p>
+              <p className="text-gray-400 text-sm">Fixed Supply · PHYC</p>
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 place-items-center">
-          {data.prices.map((item, index) => (
-            <div
-            key={index}
-              data-aos="fade-right"
-              style={{
-                background:
-                  " linear-gradient(90deg, rgba(0, 150, 0, 0) 0%, #009900 50%, rgba(0, 150, 0, 0) 100%)",
-                padding: "1px",
-              }}
-              className="transition-all duration-300 ease-in-out hover:scale-105 hover:shadow-lg"
+        {/* ── Allocation columns ── */}
+        <div className="flex items-end gap-3 h-64 mb-4">
+          {allocations.map((a, i) => (
+            <button
+              key={i}
+              onMouseEnter={() => setHovered(i)}
+              onMouseLeave={() => setHovered(null)}
+              className="group flex-1 flex flex-col items-center gap-2 focus:outline-none"
             >
-              <div
-                key={index}
-                style={{
-                  background:
-                    "linear-gradient(90deg, rgba(0, 100, 0, 0.3) 0%, rgba(0, 200, 0, 0.5) 50%, rgba(0, 100, 0, 0.3) 100%);",
-                }}
-                className="w-[305px] h-[65px] flex items-center justify-center text-white text-lg font-semibold"
+              {/* percentage label */}
+              <span
+                className="text-2xl md:text-3xl font-black transition-all duration-200"
+                style={{ color: hovered === i || hovered === null ? a.color : "#374151" }}
               >
-                <p>
-                  {item.label}: {item.value}
-                </p>
-              </div>
+                {a.pct}%
+              </span>
+
+              {/* bar */}
+              <div
+                className="w-full rounded-t-xl transition-all duration-300"
+                style={{
+                  height: `${(a.pct / 45) * 160}px`,
+                  background: hovered === i
+                    ? a.color
+                    : hovered === null
+                    ? `${a.color}99`
+                    : "#1f2937",
+                  boxShadow: hovered === i ? `0 0 30px ${a.color}55` : "none",
+                }}
+              />
+            </button>
+          ))}
+        </div>
+
+        {/* ── Category labels + details (always visible) ── */}
+        <div className="flex gap-3 mb-3">
+          {allocations.map((a, i) => (
+            <div key={i} className="flex-1 text-center">
+              <p
+                className="font-bold text-xs md:text-sm truncate transition-colors duration-200 mb-1"
+                style={{ color: hovered === i || hovered === null ? a.color : "#6b7280" }}
+              >
+                {a.name}
+              </p>
+              <p
+                className="text-[10px] leading-tight transition-colors duration-200 hidden md:block"
+                style={{ color: hovered === i || hovered === null ? "#d1d5db" : "#374151" }}
+              >
+                {a.desc}
+              </p>
             </div>
           ))}
         </div>
-      </div>
-      <div className="grid grid-cols-1 gap-4 mt-20">
-        <div className="flex items-center justify-center">
-          <div className="w-full max-w-md relative">
-            <ResponsiveContainer width="100%" height={500}>
-              <PieChart>
-                <Pie
-                  data={data.chartData.map((item) => ({ name: item.name, value: item.value }))}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius="40%"
-                  outerRadius="70%"
-                  dataKey="value"
-                >
-                  {data.chartData.map((_, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={["#00FF00", "#32CD32", "#228B22", "#008000", "#006400"][index % 5]}
-                    />
-                  ))}
-                </Pie>
-                <Tooltip
-                  formatter={(value: number) => [`${value}%`, "Allocation"]}
-                  contentStyle={{ 
-                    background: "#111", 
-                    border: "1px solid #333", 
-                    color: "#fff",
-                    borderRadius: "8px",
-                    padding: "8px 12px"
-                  }}
-                  labelStyle={{ color: "#fff" }}
-                  itemStyle={{ color: "#fff" }}
-                />
-                <Legend
-                  formatter={(value) => (
-                    <span style={{ color: "#fff", fontSize: "14px" }}>{value}</span>
-                  )}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            <Image
-              src="/images/home/logo.png"
-              alt="PhysioCoin"
-              width={400}
-              height={400}
-              className="absolute pointer-events-none"
+
+        {/* ── Segmented total bar ── */}
+        <div className="flex rounded-full overflow-hidden h-2 mb-2 gap-0.5">
+          {allocations.map((a, i) => (
+            <div
+              key={i}
+              className="h-full transition-all duration-300"
               style={{
-                width: "30%",
-                height: "auto",
-                top: "44%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
+                width: `${a.pct}%`,
+                background: a.color,
+                opacity: hovered === null || hovered === i ? 1 : 0.2,
               }}
             />
-          </div>
+          ))}
         </div>
-      </div>
-    </div>
-  );
-};
+        <div className="flex justify-between text-[10px] text-gray-600 mb-3">
+          <span>0%</span><span>50%</span><span>100%</span>
+        </div>
 
-export default TokenomicsPage;
+        {/* ── Active detail pill (shown on hover) ── */}
+        <div className="h-10 flex items-center mb-12">
+          {hovered !== null ? (
+            <div
+              className="flex items-center gap-3 rounded-full px-5 py-2 text-sm font-medium text-black transition-all"
+              style={{ background: allocations[hovered].color }}
+            >
+              <span className="font-black">{allocations[hovered].pct}% — {allocations[hovered].name}</span>
+              <span className="opacity-70 hidden sm:inline">{allocations[hovered].desc}</span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              {allocations.map((a, i) => (
+                <span key={i} className="text-xs rounded-full px-3 py-1 border" style={{ color: a.color, borderColor: `${a.color}40` }}>
+                  {a.pct}% {a.name}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ── Token spec row ── */}
+        <div className="border-t border-white/8 pt-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-6">
+          {specs.map((s, i) => (
+            <div key={i}>
+              <p className="text-[10px] uppercase tracking-widest text-gray-600 mb-1.5">{s.label}</p>
+              <p className="text-white font-bold text-[15px] leading-snug">{s.value}</p>
+            </div>
+          ))}
+        </div>
+
+      </div>
+    </section>
+  );
+}

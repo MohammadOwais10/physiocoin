@@ -41,7 +41,7 @@ export default function AboutSection({ id }: { id: string }) {
           </p>
 
           {/* CTA Buttons */}
-          <div data-aos="fade-right" className="flex justify-center gap-4 ">
+          <div data-aos="fade-right" className="flex justify-center gap-1 md:gap-4 ">
             <Link href={"/BusinessPlanPhysioCoin.pdf"} target="_blank">
               <CommonButton title="White Paper" width="176px" />
             </Link>
