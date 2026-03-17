@@ -12,8 +12,8 @@ export const withdrawService = {
   getPending: () =>
     api.get<{ success: boolean; count: number; data: unknown[] }>('/withdraw/pending').then((r) => r.data),
 
-  approve: (id: string) =>
-    api.post<{ success: boolean; message: string }>(`/withdraw/approve/${id}`).then((r) => r.data),
+  approve: (id: string, txHash: string) =>
+    api.post<{ success: boolean; message: string }>(`/withdraw/approve/${id}`, { txHash }).then((r) => r.data),
 
   reject: (id: string, reason?: string) =>
     api.post<{ success: boolean; message: string }>(`/withdraw/reject/${id}`, { reason }).then((r) => r.data),
