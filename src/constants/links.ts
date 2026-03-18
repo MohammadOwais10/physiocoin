@@ -29,6 +29,11 @@ export const NAV_LINKS = [
         href: "#faqs",
          target:'_self'
     },
+    {
+        name: "ICO",
+        href: "/ico",
+         target:'_self'
+    },
 
 ];
 
@@ -37,11 +42,6 @@ export const menuItems = [
       name: "Dashboard",
       icon: LayoutDashboard,
       href: "/dashboard",
-    },
-    {
-        name: "Calculator",
-        icon: Calculator,
-        href: "/dashboard/calculator",
     },
     {
       name: "Packages",

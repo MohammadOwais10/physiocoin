@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/signup', '/verify-otp', '/', '/contact'];
+const PUBLIC_PATHS = ['/login', '/signup', '/verify-otp', '/', '/contact', '/ico'];
 const ADMIN_PATHS = ['/admin'];
 const DASHBOARD_PREFIX = '/dashboard';
 

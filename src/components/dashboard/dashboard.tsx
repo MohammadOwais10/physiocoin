@@ -2,17 +2,14 @@
 
 import Link from "next/link";
 import { convertToAbbreviated } from "@/utils";
-import { useTokenBalance } from "@/hooks/useTokenBalance";
-import { useTokenPrice } from "@/hooks/useTokenPrice";
-import { useContributor } from "@/hooks/useContributor";
 import {
-  Coins, BarChart2, Users, TrendingUp, DollarSign, GitBranch,
+  Coins, Users, TrendingUp, DollarSign, GitBranch,
   Copy, CheckCircle, Package, ArrowDownToLine, ChevronRight,
   Zap, AlertCircle, GitFork,
 } from "lucide-react";
 import { cn } from "@/lib";
 import {
-  useWalletBalance, useBinaryDashboard, useMyPackage, useDirectReferrals,
+  useWalletBalance, useBinaryDashboard, useMyPackage,
 } from "@/hooks/useBackendDashboard";
 import { useAuth, getUserDisplayName } from "@/context/AuthContext";
 import { useState } from "react";
@@ -75,18 +72,11 @@ function RowLabel({ children }: { children: React.ReactNode }) {
 
 export default function Dashboard() {
   const [copied, setCopied] = useState(false);
-  const { formatted: tokenBalance } = useTokenBalance();
-  const { formatted: tokenPrice }   = useTokenPrice();
-  const { spotVolume }              = useContributor();
-  const { user }                    = useAuth();
 
+  const { user }                    = useAuth();
   const { data: walletData }    = useWalletBalance();
   const { data: binaryData }    = useBinaryDashboard();
   const { data: myPackageData } = useMyPackage();
-  const { data: directRes }     = useDirectReferrals();
-
-  const aizuUSDTAmount = tokenBalance * tokenPrice;
-  const spotVolumeNum  = Number(spotVolume ?? 0);
 
   const w   = walletData?.data;
   const pkg = myPackageData?.data?.user;
@@ -97,7 +87,7 @@ export default function Dashboard() {
   const otherIncome    = w?.otherIncomesBalance        ?? 0;
   const pending        = w?.pendingWithdrawable         ?? 0;
   const totalPairs     = binaryData?.data?.treeStats?.totalPairs ?? 0;
-  const directCount    = directRes?.data?.count        ?? 0;
+
 
   const cap        = w?.monthlyCap;
   const capPct     = Math.min(cap?.percentage ?? 0, 100);
@@ -155,24 +145,7 @@ export default function Dashboard() {
           sub={`${totalPairs} pairs matched`}
           icon={<GitBranch size={18} />}
         />
-        <GlassStat
-          title="PHY Token Balance"
-          value={`${convertToAbbreviated(tokenBalance)} PHY`}
-          sub={`≈ $${convertToAbbreviated(aizuUSDTAmount)}`}
-          icon={<Coins size={18} />}
-        />
-        <GlassStat
-          title="Coin Worth at Launch"
-          value={`${convertToAbbreviated(spotVolumeNum) || "0"} COIN`}
-          sub={`≈ $${convertToAbbreviated(spotVolumeNum * 0.06) || "0"}`}
-          icon={<TrendingUp size={18} />}
-        />
-        <GlassStat
-          title="Projected at $1"
-          value={`${convertToAbbreviated(spotVolumeNum) || "0"} COIN`}
-          sub={`≈ $${convertToAbbreviated(spotVolumeNum) || "0"}`}
-          icon={<BarChart2 size={18} />}
-        />
+
       </div>
 
       {/* ── Quick actions ── */}

@@ -46,8 +46,7 @@ const Navbar = () => {
           </nav>
 
           {/* Desktop Navigation - Right */}
-          <div className="hidden lg:flex items-center gap-8">
-            {/* Authentication */}
+          <div className="hidden lg:flex items-center gap-4">
             {!isAuthenticated ? (
               <AnimatedBorderTrail
                 trailSize="sm"

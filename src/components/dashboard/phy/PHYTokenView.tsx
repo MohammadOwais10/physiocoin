@@ -560,7 +560,7 @@ export default function PHYTokenView() {
                             {(s.amount ?? 0).toLocaleString()} PHY
                           </td>
                           <td className="px-4 py-3 text-right text-white">
-                            ${(s.USDValue ?? 0).toLocaleString()}
+                            ${(s.usdValue ?? 0).toLocaleString()}
                           </td>
                           <td className="px-4 py-3 text-center text-gray-300">{s.duration ?? s.lockPeriod}mo</td>
                           <td className="px-4 py-3 text-center">

@@ -9,7 +9,8 @@ export default function HeaderStats({
 }: {
   calciulatedToken: CalcTokenStats | undefined;
 }) {
-  const date = new Date(Number(calciulatedToken?.launchDate) * 1000);
+  const launchTs = Number(calciulatedToken?.launchDate);
+  const date = !isNaN(launchTs) && launchTs > 0 ? new Date(launchTs * 1000) : null;
 
   return (
     <div
@@ -38,7 +39,7 @@ export default function HeaderStats({
         <div className="text-center">
           <p className="text-[14px] md:text-[18px] font-[400]">Listing date</p>
           <p className="text-[14px] md:text-[18px] font-[700]">
-            {format(date, "MMM d, yyyy, h:mm a")}
+            {date ? format(date, "MMM d, yyyy, h:mm a") : "—"}
           </p>
         </div>
         <div className="text-right">
