@@ -10,13 +10,14 @@ import {
   AlertTriangle, ShieldCheck, Mail, Calendar, DollarSign,
   Package, Hash, CheckCircle2, XCircle, ChevronDown,
   TrendingUp, Wallet, CalendarDays, Users, Clock,
-  BarChart3, Gift, X, History,
+  BarChart3, Gift, X, History, Coins, Lock, Unlock,
   ArrowLeftRight,
 } from 'lucide-react';
 import type { GiftItem } from '@/types/backend';
 import type { CurrentMonthPairs, DirectPair, DirectPairUser } from '@/types/backend';
 import { cn } from '@/lib';
 import { adminService } from '@/services/admin.service';
+import { phyService } from '@/services/phy.service';
 import { getApiError } from '@/lib/api';
 
 const GIFT_TYPES = ['bonus', 'reward', 'promotion', 'custom'] as const;
@@ -74,7 +75,7 @@ interface PairsData {
 const DEPTH_CONFIG = [
   { border: 'border-emerald-500',   bg: 'bg-emerald-500/10', accent: 'bg-emerald-500',   avatar: 'bg-emerald-500/25 text-emerald-200 border-emerald-500/60', badge: 'bg-emerald-500 text-white',        line: 'bg-emerald-500/60', dot: 'bg-emerald-400' },
   { border: 'border-sky-400/70',    bg: 'bg-sky-500/10',     accent: 'bg-sky-400',        avatar: 'bg-sky-500/20 text-sky-200 border-sky-400/50',            badge: 'bg-sky-500/25 text-sky-300',       line: 'bg-sky-500/50',    dot: 'bg-sky-400'    },
-  { border: 'border-violet-400/60', bg: 'bg-violet-500/10',  accent: 'bg-violet-400',     avatar: 'bg-violet-500/20 text-violet-200 border-violet-400/50',   badge: 'bg-violet-500/20 text-violet-300', line: 'bg-violet-500/40', dot: 'bg-violet-400' },
+  { border: 'border-emerald-400/60', bg: 'bg-emerald-500/10',  accent: 'bg-emerald-400',     avatar: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50',   badge: 'bg-emerald-500/20 text-emerald-300', line: 'bg-emerald-500/40', dot: 'bg-emerald-400' },
   { border: 'border-amber-400/50',  bg: 'bg-amber-500/10',   accent: 'bg-amber-400',      avatar: 'bg-amber-500/20 text-amber-200 border-amber-400/40',      badge: 'bg-amber-500/20 text-amber-300',   line: 'bg-amber-500/35',  dot: 'bg-amber-400'  },
 ];
 
@@ -342,9 +343,9 @@ function PairsView({ data }: { data: PairsData }) {
             <p className="text-[10px] text-gray-500 uppercase tracking-wide">Carry Forward Left</p>
             <p className="text-base font-bold text-sky-400 mt-0.5">${(cm.carryForwardLeft ?? 0).toLocaleString()}</p>
           </div>
-          <div className="flex-1 rounded-xl border border-violet-500/20 bg-violet-500/[0.04] p-3 text-center">
+          <div className="flex-1 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3 text-center">
             <p className="text-[10px] text-gray-500 uppercase tracking-wide">Carry Forward Right</p>
-            <p className="text-base font-bold text-violet-400 mt-0.5">${(cm.carryForwardRight ?? 0).toLocaleString()}</p>
+            <p className="text-base font-bold text-emerald-400 mt-0.5">${(cm.carryForwardRight ?? 0).toLocaleString()}</p>
           </div>
           <div className="flex-1 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-3 text-center">
             <p className="text-[10px] text-gray-500 uppercase tracking-wide">Pairs This Month</p>
@@ -399,7 +400,7 @@ function PairsView({ data }: { data: PairsData }) {
                       <div className="text-[10px] text-gray-500">
                         <span className="text-sky-400">L${(p.remainingForNextPair?.left ?? 0).toLocaleString()}</span>
                         {' / '}
-                        <span className="text-violet-400">R${(p.remainingForNextPair?.right ?? 0).toLocaleString()}</span>
+                        <span className="text-emerald-400">R${(p.remainingForNextPair?.right ?? 0).toLocaleString()}</span>
                       </div>
                     </td>
                   </tr>
@@ -434,6 +435,17 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
   const { data: treeRes, isLoading: treeLoading } = useQuery({
     queryKey: ['admin', 'mlm-tree', userId],
     queryFn: () => adminService.getMLMTree(userId),
+    staleTime: 60_000,
+  });
+
+  const { data: phyStakesRes, isLoading: phyStakesLoading } = useQuery({
+    queryKey: ['admin', 'phy-stakes', userId],
+    queryFn: () => phyService.adminGetUserStakes(userId),
+    staleTime: 60_000,
+  });
+  const { data: phyRewardsRes, isLoading: phyRewardsLoading } = useQuery({
+    queryKey: ['admin', 'phy-rewards', userId],
+    queryFn: () => phyService.adminGetUserRewards(userId),
     staleTime: 60_000,
   });
 
@@ -643,6 +655,127 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
         )}
       </div>
 
+      {/* PHY Staking */}
+      {(() => {
+        const phyData = (phyStakesRes as { data?: { stakes?: unknown[]; summary?: Record<string, number> } } | undefined)?.data;
+        const stakes = (phyData?.stakes ?? []) as Array<Record<string, unknown>>;
+        const summary = phyData?.summary ?? {};
+        const rewardsData = (phyRewardsRes as { data?: { rewards?: unknown[]; summary?: Record<string, number> } } | undefined)?.data;
+        const rewards = (rewardsData?.rewards ?? []) as Array<Record<string, unknown>>;
+        const rewardSummary = rewardsData?.summary ?? {};
+        const isLoading = phyStakesLoading || phyRewardsLoading;
+        return (
+          <div className="rounded-card border border-emerald-500/20 bg-surface-card overflow-hidden">
+            <div className="flex items-center gap-2 px-5 py-4 border-b border-emerald-500/20">
+              <Coins size={15} className="text-emerald-400" />
+              <p className="text-sm font-semibold text-white">PHY Token & Staking</p>
+            </div>
+            {isLoading ? (
+              <div className="flex justify-center py-8"><Loader2 className="animate-spin text-emerald-400" size={22} /></div>
+            ) : (
+              <div className="p-5 space-y-5">
+                {/* Summary stats */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                  {[
+                    { label: 'Total Staked',     value: `${Number(summary.totalStaked ?? 0).toLocaleString()} PHY` },
+                    { label: 'Total Rewards',    value: `${Number(summary.totalRewards ?? rewardSummary.totalRewards ?? 0).toLocaleString()} PHY` },
+                    { label: 'Active Stakes',    value: String(summary.activeStakes ?? 0) },
+                    { label: 'Unclaimed',        value: `${Number(rewardSummary.unclaimedRewards ?? 0).toLocaleString()} PHY` },
+                    { label: 'Claimed Rewards',  value: `${Number(rewardSummary.claimedRewards ?? 0).toLocaleString()} PHY` },
+                  ].map((s) => (
+                    <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-3">
+                      <p className="text-[10px] text-gray-500 uppercase tracking-wide mb-1">{s.label}</p>
+                      <p className="text-sm font-bold text-emerald-300">{s.value}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Stakes table */}
+                {stakes.length > 0 && (
+                  <div className="rounded-xl border border-emerald-500/15 overflow-hidden">
+                    <div className="flex items-center gap-2 px-4 py-2.5 border-b border-emerald-500/15 bg-emerald-500/[0.04]">
+                      <Lock size={12} className="text-emerald-400" />
+                      <p className="text-xs font-semibold text-gray-300">Stakes ({stakes.length})</p>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-sm min-w-[520px]">
+                        <thead className="border-b border-emerald-500/10 text-gray-500 text-[10px] uppercase">
+                          <tr>
+                            <th className="px-4 py-2.5 text-left">Amount</th>
+                            <th className="px-4 py-2.5 text-center">Duration</th>
+                            <th className="px-4 py-2.5 text-center">APY</th>
+                            <th className="px-4 py-2.5 text-right">Earned</th>
+                            <th className="px-4 py-2.5 text-center">Status</th>
+                            <th className="px-4 py-2.5 text-right">Unlock Date</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-emerald-500/10">
+                          {stakes.map((s, i) => (
+                            <tr key={String(s.id ?? i)} className="hover:bg-emerald-500/[0.03]">
+                              <td className="px-4 py-2.5 text-lefft text-xs font-semibold text-white">{Number(s.amount ?? 0).toLocaleString()} PHY</td>
+                              <td className="px-4 py-2.5 text-center text-xs text-gray-400">{String(s.duration ?? '—')}d</td>
+                              <td className="px-4 py-2.5 text-center text-xs text-emerald-400">{String(s.apy ?? '—')}%</td>
+                              <td className="px-4 py-2.5 text-right text-xs text-emerald-400">{Number(s.earnedRewards ?? 0).toLocaleString()} PHY</td>
+                              <td className="px-4 py-2.5 text-center">
+                                <span className={`inline-flex items-center gap-1 text-[10px] rounded-full px-2 py-0.5 font-medium capitalize ${
+                                  s.status === 'active' ? 'bg-emerald-500/10 text-emerald-400' :
+                                  s.status === 'completed' ? 'bg-sky-500/10 text-sky-400' :
+                                  'bg-gray-500/10 text-gray-400'
+                                }`}>
+                                  {s.status === 'active' ? <Lock size={9} /> : <Unlock size={9} />}
+                                  {String(s.status ?? '—')}
+                                </span>
+                              </td>
+                              <td className="px-4 py-2.5 text-right text-xs text-gray-400">
+                                {s.unlockDate ? format(new Date(String(s.unlockDate)), 'MMM d, yyyy') : '—'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {/* Rewards table */}
+                {rewards.length > 0 && (
+                  <div className="rounded-xl border border-emerald-500/15 overflow-hidden">
+                    <div className="flex items-center gap-2 px-4 py-2.5 border-b border-emerald-500/15 bg-emerald-500/[0.04]">
+                      <TrendingUp size={12} className="text-emerald-400" />
+                      <p className="text-xs font-semibold text-gray-300">Reward History ({rewards.length})</p>
+                    </div>
+                    <div className="divide-y divide-emerald-500/10 max-h-48 overflow-y-auto">
+                      {rewards.map((r, i) => (
+                        <div key={String(r.id ?? i)} className="flex items-center justify-between px-4 py-2.5 hover:bg-emerald-500/[0.03]">
+                          <div className="flex items-center gap-2">
+                            <span className={`text-[10px] rounded-full px-2 py-0.5 font-medium capitalize ${
+                              r.status === 'unclaimed' ? 'bg-yellow-500/10 text-yellow-400' : 'bg-emerald-500/10 text-emerald-400'
+                            }`}>{String(r.status ?? '—')}</span>
+                            {!!r.stakingInfo && (
+                              <span className="text-[10px] text-gray-500">
+                                from {Number(((r.stakingInfo as Record<string, number>).amount) ?? 0).toLocaleString()} PHY stake
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs font-semibold text-emerald-300">+{Number(r.amount ?? 0).toLocaleString()} PHY</p>
+                            <p className="text-[10px] text-gray-500">{r.createdAt ? format(new Date(String(r.createdAt)), 'MMM d, yyyy') : '—'}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {stakes.length === 0 && rewards.length === 0 && (
+                  <p className="text-center text-gray-500 text-sm py-4">No PHY staking activity yet.</p>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })()}
+
       {/* Direct Referrals */}
       <div className="rounded-card border border-emerald-500/20 bg-surface-card overflow-hidden">
         <div className="flex items-center gap-2 px-5 py-4 border-b border-emerald-500/20">
@@ -788,7 +921,7 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
                   value={giftMessage}
                   onChange={(e) => setGiftMessage(e.target.value)}
                   placeholder="Visible to the recipient"
-                  className="w-full rounded-lg border border-white/10 bg-white/5 text-sm text-white placeholder-gray-500 px-3 py-2 outline-none focus:border-violet-500"
+                  className="w-full rounded-lg border border-white/10 bg-white/5 text-sm text-white placeholder-gray-500 px-3 py-2 outline-none focus:border-emerald-500"
                 />
               </div>
 

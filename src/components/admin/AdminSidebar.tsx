@@ -34,7 +34,8 @@ const NAV_SECTIONS = [
   {
     label: 'PHY Token',
     items: [
-      { label: 'PHY Stats',    href: '/admin/phy',          icon: Coins           },
+      { label: 'PHY Stats',       href: '/admin/phy',              icon: Coins           },
+      { label: 'PHY Withdrawals', href: '/admin/phy-withdrawals',  icon: ArrowDownToLine },
     ],
   },
   {
@@ -105,7 +106,7 @@ export default function AdminSidebar({
 
             <div className="space-y-0.5">
               {section.items.map(({ label, href, icon: Icon }) => {
-                const isActive = href === '/admin' ? pathname === '/admin' : pathname.startsWith(href);
+                const isActive = pathname === href;
                 return (
                   <Link
                     key={href}

@@ -174,13 +174,15 @@ export default function AdminWithdrawalsView() {
   });
 
   const pendingList = (pendingRes?.data ?? []) as AdminWithdrawalItem[];
-  const allListFull = (allRes?.data ?? []) as AdminWithdrawalItem[];
+  const allListFull = (allRes?.data ?? []).filter((item: AdminWithdrawalItem) => item.withdrawalType === "USDT") as AdminWithdrawalItem[];
   const allTotalPages = Math.ceil(allListFull.length / PAGE_SIZE) || 1;
   const allList = allListFull.slice((allPage - 1) * PAGE_SIZE, allPage * PAGE_SIZE);
 
   const isLoading = tab === 'pending' ? pendingLoading : allLoading;
   const error = tab === 'pending' ? pendingError : allError;
   const withdrawals = tab === 'pending' ? pendingList : allList;
+
+
 
 
   const getUserLabel = (item: AdminWithdrawalItem) => {

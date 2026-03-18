@@ -276,6 +276,7 @@ export interface AdminWithdrawalItem {
   amount: number;
   walletAddress: string;
   status: string;
+  withdrawalType?: string;
   notes?: string;
   createdAt: string;
   processedAt?: string;
@@ -478,23 +479,31 @@ export interface BinaryTeamStats {
 export interface PHYStake {
   id: string;
   amount: number;
-  lockPeriod: number;
-  rewardRate: number;
-  startDate: string;
-  endDate: string;
-  remainingDays: number;
-  daysUntilNextReward: number;
-  totalRewards: number;
-  totalValue: number;
-  isActive: boolean;
-  isCompleted: boolean;
-  isUnlocked: boolean;
-  isRewardDue: boolean;
-  autoRestake: boolean;
-  rewardCount: number;
-  lastRewardDate: string;
-  nextRewardDate: string;
   usdValue: number;
+  // API response fields
+  duration?: number;
+  lockPeriod?: number;
+  apy?: number;
+  rewardRate?: number;
+  createdAt: string;
+  startDate?: string;
+  nextRewardDate?: string;
+  unlockDate?: string;
+  endDate?: string;
+  earnedRewards?: number;
+  totalRewards?: number;
+  remainingDays?: number;
+  status?: 'active' | 'completed' | 'unlocked';
+  // Legacy boolean fields for backward compatibility
+  isActive?: boolean;
+  isCompleted?: boolean;
+  isUnlocked?: boolean;
+  isRewardDue?: boolean;
+  autoRestake?: boolean;
+  rewardCount?: number;
+  lastRewardDate?: string;
+  daysUntilNextReward?: number;
+  totalValue?: number;
 }
 
 export interface PHYReward {
