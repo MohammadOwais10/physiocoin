@@ -188,7 +188,7 @@ export default function WithdrawView() {
                     <div className="flex items-center gap-2 mt-0.5">
                       <p className="text-xs text-emerald-400 font-mono truncate max-w-[200px]">Tx: {w.txHash}</p>
                       <button
-                        onClick={() => copyToClipboard(w.txHash)}
+                        onClick={() => w.txHash && copyToClipboard(w.txHash)}
                         className="text-emerald-400 hover:text-emerald-300 transition-colors"
                         title="Copy transaction hash"
                       >

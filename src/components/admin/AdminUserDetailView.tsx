@@ -14,6 +14,7 @@ import {
   ArrowLeftRight,
 } from 'lucide-react';
 import type { GiftItem } from '@/types/backend';
+import type { CurrentMonthPairs, DirectPair, DirectPairUser } from '@/types/backend';
 import { cn } from '@/lib';
 import { adminService } from '@/services/admin.service';
 import { getApiError } from '@/lib/api';
