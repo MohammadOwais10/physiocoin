@@ -9,24 +9,22 @@ export const NAV_LINKS = [
     },
     {
         name: "About Us",
-        href: "#about",
+        href: "/#about",
          target:'_self'
     },
-
+   {
+        name: "ROADMAP",
+        href: "/#roadmap",
+         target:'_self'
+    },
     {
         name: "TOKENOMICS",
         href: "/#tokenomics",
          target:'_self'
     },
     {
-        name: "ROADMAP",
-        href: "/#roadmap",
-         target:'_self'
-    },
-
-    {
         name: "FAQS",
-        href: "#faqs",
+        href: "/#faqs",
          target:'_self'
     },
     {

@@ -3,9 +3,8 @@ import { HeroSection } from "@/components/marketing/hero-section";
 import VisionMission from "@/components/marketing/vision-mission";
 import RoadmapSection from "@/components/marketing/roadmap";
 import TokenomicsLazy from "@/components/marketing/TokenomicsLazy";
-import IncomePlans from "@/components/marketing/income-plans";
+import WhyPhysio from "@/components/marketing/why-physio";
 import Products from "@/components/marketing/products";
-import Team from "@/components/marketing/team";
 import { FAQSection } from "@/components/marketing/faq";
 import { FeaturedInSection } from "@/components/marketing/featured-in";
 import { PageWrapper } from "@/components/layout/page-wrapper";
@@ -28,19 +27,17 @@ export default function HomePage() {
 
       {/* Tokenomics Section */}
       <section className="relative w-full bg-gradient-to-r from-black via-green-900/50 to-black">
-     
         <div className="relative container">
           <RoadmapSection id="roadmap" />
           <TokenomicsLazy id="tokenomics" />
         </div>
       </section>
 
-      {/* Final Sections */}
+      {/* Why Physio + Products */}
       <section className="relative w-full bg-gradient-to-r from-black via-green-900/50 to-black">
         <div className="relative container">
-          <IncomePlans id="income" />
+          <WhyPhysio id="why-physio" />
           <Products id="products" />
-          <Team id="team" />
           <FAQSection />
         </div>
       </section>
