@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from 'sonner';
-import { Loader2, ArrowDownToLine, Clock, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
+import { Loader2, ArrowDownToLine, Clock, CheckCircle2, XCircle, AlertCircle, Copy } from 'lucide-react';
 import { cn } from '@/lib';
 import { withdrawService } from '@/services/withdraw.service';
 import { walletService } from '@/services/wallet.service';
@@ -74,6 +74,16 @@ export default function WithdrawView() {
       return;
     }
     mutation.mutate(data);
+  };
+
+  const copyToClipboard = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success('Transaction hash copied to clipboard');
+    } catch (err) {
+      console.error('Failed to copy transaction hash:', err);
+      toast.error('Failed to copy transaction hash');
+    }
   };
 
   return (
@@ -175,7 +185,16 @@ export default function WithdrawView() {
                   <p className="text-sm font-semibold text-white">${w.amount.toLocaleString()} USDT</p>
                   <p className="text-xs text-gray-500 mt-0.5 font-mono truncate max-w-[200px]">{w.walletAddress}</p>
                   {w.txHash && (
-                    <p className="text-xs text-emerald-400 mt-0.5 font-mono truncate max-w-[200px]">Tx: {w.txHash}</p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <p className="text-xs text-emerald-400 font-mono truncate max-w-[200px]">Tx: {w.txHash}</p>
+                      <button
+                        onClick={() => copyToClipboard(w.txHash)}
+                        className="text-emerald-400 hover:text-emerald-300 transition-colors"
+                        title="Copy transaction hash"
+                      >
+                        <Copy size={12} />
+                      </button>
+                    </div>
                   )}
                 </div>
                 <div className="text-right">

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Loader2, CheckCircle, XCircle, AlertTriangle, Clock, DollarSign, CheckCircle2, TrendingDown, Wallet, Coins } from 'lucide-react';
+import { Loader2, CheckCircle, XCircle, AlertTriangle, Clock, DollarSign, CheckCircle2, TrendingDown, Wallet, Coins, Copy, Check } from 'lucide-react';
 import { cn } from '@/lib';
 import { withdrawService } from '@/services/withdraw.service';
 import { adminService } from '@/services/admin.service';
@@ -40,6 +40,28 @@ const ERC20_ABI = [
     outputs: [{ name: '', type: 'bool' }],
   },
 ] as const;
+
+function CopyHash({ hash }: { hash: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard.writeText(hash).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  };
+  return (
+    <div className="flex items-center gap-1.5 font-mono text-xs text-gray-400">
+      <span className="truncate max-w-[120px]">{hash.slice(0, 8)}…{hash.slice(-6)}</span>
+      <button
+        onClick={copy}
+        title="Copy tx hash"
+        className="shrink-0 text-gray-500 hover:text-emerald-400 transition-colors"
+      >
+        {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+      </button>
+    </div>
+  );
+}
 
 export default function AdminWithdrawalsView() {
   const qc = useQueryClient();
@@ -159,6 +181,7 @@ export default function AdminWithdrawalsView() {
   const isLoading = tab === 'pending' ? pendingLoading : allLoading;
   const error = tab === 'pending' ? pendingError : allError;
   const withdrawals = tab === 'pending' ? pendingList : allList;
+
 
   const getUserLabel = (item: AdminWithdrawalItem) => {
     const u = item.userId;
@@ -307,6 +330,7 @@ export default function AdminWithdrawalsView() {
                   <th className="px-4 py-3 text-right">Amount</th>
                   <th className="px-4 py-3 text-left">Wallet</th>
                   <th className="px-4 py-3 text-center">Status</th>
+                  {tab === 'all' && <th className="px-4 py-3 text-left">Tx Hash</th>}
                   <th className="px-4 py-3 text-right">Requested</th>
                   {tab === 'pending' && <th className="px-4 py-3 text-right">Actions</th>}
                 </tr>
@@ -331,6 +355,11 @@ export default function AdminWithdrawalsView() {
                         {w.status}
                       </span>
                     </td>
+                    {tab === 'all' && (
+                      <td className="px-4 py-3">
+                        {w.txHash ? <CopyHash hash={w.txHash} /> : <span className="text-gray-600 text-xs">—</span>}
+                      </td>
+                    )}
                     <td className="px-4 py-3 text-right text-gray-400 text-xs">
                       {w.createdAt ? format(new Date(w.createdAt), 'MMM d, yyyy') : '—'}
                     </td>

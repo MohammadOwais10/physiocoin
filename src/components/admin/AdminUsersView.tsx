@@ -1,25 +1,29 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { Loader2, Search, AlertTriangle, Users, UserCheck, DollarSign, Package } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Loader2, Search, AlertTriangle, Users, UserCheck, DollarSign, Package, ShieldOff, ShieldCheck, Trash2, X } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
 import { useDebounce } from '@/hooks/useDebounce';
 import type { AdminUserItem } from '@/types/backend';
 import { getApiError } from '@/lib/api';
 import { format } from 'date-fns';
 import Link from 'next/link';
+import { toast } from 'sonner';
 
 const PACKAGES = ['STARTER', 'SILVER', 'GOLD', 'PLATINUM', 'DIAMOND', 'EXECUTIVE', 'PREMIUM', 'ELITE'] as const;
 
+type ModalAction = { type: 'suspend' | 'activate' | 'delete'; user: AdminUserItem } | null;
+
 export default function AdminUsersView() {
+  const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [packageFilter, setPackageFilter] = useState('');
   const [verifiedFilter, setVerifiedFilter] = useState('');
+  const [modal, setModal] = useState<ModalAction>(null);
   const debouncedSearch = useDebounce(search, 400);
 
-  // Fetch all users at once, then handle pagination client-side
   const { data, isLoading, error } = useQuery({
     queryKey: ['admin', 'users', 'all'],
     queryFn: () => adminService.getUsers(1, 10000),
@@ -27,9 +31,38 @@ export default function AdminUsersView() {
     retry: 1,
   });
 
+  const suspendMutation = useMutation({
+    mutationFn: (id: string) => adminService.suspendUser(id),
+    onSuccess: (res) => {
+      toast.success(res.message || 'User suspended');
+      qc.invalidateQueries({ queryKey: ['admin', 'users', 'all'] });
+      setModal(null);
+    },
+    onError: (err) => toast.error(getApiError(err)),
+  });
+
+  const activateMutation = useMutation({
+    mutationFn: (id: string) => adminService.activateUser(id),
+    onSuccess: (res) => {
+      toast.success(res.message || 'User activated');
+      qc.invalidateQueries({ queryKey: ['admin', 'users', 'all'] });
+      setModal(null);
+    },
+    onError: (err) => toast.error(getApiError(err)),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => adminService.deleteUser(id),
+    onSuccess: (res) => {
+      toast.success(res.message || 'User deleted');
+      qc.invalidateQueries({ queryKey: ['admin', 'users', 'all'] });
+      setModal(null);
+    },
+    onError: (err) => toast.error(getApiError(err)),
+  });
+
   const allUsers: AdminUserItem[] = data?.data ?? [];
 
-  // Client-side filtering
   const filtered = allUsers.filter((u) => {
     if (debouncedSearch) {
       const q = debouncedSearch.toLowerCase();
@@ -49,22 +82,27 @@ export default function AdminUsersView() {
   const startIndex = (page - 1) * 10;
   const users = filtered.slice(startIndex, startIndex + 10);
 
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearch(e.target.value);
-    setPage(1);
-  };
+  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => { setSearch(e.target.value); setPage(1); };
   const handlePackageFilter = (v: string) => { setPackageFilter(v); setPage(1); };
   const handleVerifiedFilter = (v: string) => { setVerifiedFilter(v); setPage(1); };
 
-  // Build package list from actual data (ordered by PACKAGES constant, include any unlisted ones too)
   const availablePackages = [
     ...PACKAGES.filter((p) => allUsers.some((u) => u.package === p)),
-    ...Array.from(new Set(allUsers.map((u) => u.package).filter((p): p is string => !!p && !PACKAGES.includes(p as any)))),
+    ...Array.from(new Set(allUsers.map((u) => u.package).filter((p): p is string => !!p && !(PACKAGES as readonly string[]).includes(p)))),
   ];
 
-  const verifiedCount  = allUsers.filter((u) => u.isEmailVerified).length;
-  const activeCount    = allUsers.filter((u) => u.packageStatus === 'active').length;
-  const totalInvested  = allUsers.reduce((s, u) => s + (u.investmentAmount ?? 0), 0);
+  const verifiedCount = allUsers.filter((u) => u.isEmailVerified).length;
+  const activeCount   = allUsers.filter((u) => u.packageStatus === 'active').length;
+  const totalInvested = allUsers.reduce((s, u) => s + (u.investmentAmount ?? 0), 0);
+
+  const isPending = suspendMutation.isPending || activateMutation.isPending || deleteMutation.isPending;
+
+  const handleConfirm = () => {
+    if (!modal) return;
+    if (modal.type === 'suspend')  suspendMutation.mutate(modal.user._id);
+    if (modal.type === 'activate') activateMutation.mutate(modal.user._id);
+    if (modal.type === 'delete')   deleteMutation.mutate(modal.user._id);
+  };
 
   return (
     <div className="space-y-5">
@@ -76,14 +114,14 @@ export default function AdminUsersView() {
         </div>
       </div>
 
-      {/* Stats row */}
+      {/* Stats */}
       {!isLoading && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {[
-            { label: 'Total Users',       value: totalItems.toLocaleString(),             icon: <Users size={15} />,       color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-            { label: 'Verified',          value: verifiedCount.toLocaleString(),          icon: <UserCheck size={15} />,   color: 'text-sky-400',     bg: 'bg-sky-500/10'     },
-            { label: 'Active Package',    value: activeCount.toLocaleString(),            icon: <Package size={15} />,     color: 'text-violet-400',  bg: 'bg-violet-500/10'  },
-            { label: 'Total Invested',    value: `$${totalInvested.toLocaleString()}`,    icon: <DollarSign size={15} />,  color: 'text-amber-400',   bg: 'bg-amber-500/10'   },
+            { label: 'Total Users',    value: totalItems.toLocaleString(),          icon: <Users size={15} />,       color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+            { label: 'Verified',       value: verifiedCount.toLocaleString(),       icon: <UserCheck size={15} />,   color: 'text-sky-400',     bg: 'bg-sky-500/10'     },
+            { label: 'Active Package', value: activeCount.toLocaleString(),         icon: <Package size={15} />,     color: 'text-violet-400',  bg: 'bg-violet-500/10'  },
+            { label: 'Total Invested', value: `$${totalInvested.toLocaleString()}`, icon: <DollarSign size={15} />,  color: 'text-amber-400',   bg: 'bg-amber-500/10'   },
           ].map((s) => (
             <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-surface-card p-4 flex items-center gap-3">
               <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${s.bg} ${s.color}`}>{s.icon}</div>
@@ -113,9 +151,7 @@ export default function AdminUsersView() {
           className="rounded-lg border border-emerald-500/30 bg-[#0a0f0a] text-sm text-white px-3 py-2 outline-none focus:border-emerald-500"
         >
           <option value="">All Packages</option>
-          {availablePackages.map((p) => (
-            <option key={p} value={p}>{p}</option>
-          ))}
+          {availablePackages.map((p) => <option key={p} value={p}>{p}</option>)}
         </select>
         <select
           value={verifiedFilter}
@@ -158,7 +194,7 @@ export default function AdminUsersView() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm min-w-[640px]">
+            <table className="w-full text-sm min-w-[700px]">
               <thead className="border-b border-emerald-500/20 text-gray-400 text-xs uppercase bg-emerald-800/10">
                 <tr>
                   <th className="px-4 py-4 text-left">User</th>
@@ -174,37 +210,53 @@ export default function AdminUsersView() {
                 {users.map((u) => (
                   <tr key={u._id} className="hover:bg-white/5 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="font-medium text-white">
-                        {[u.firstName, u.lastName].filter(Boolean).join(' ') || '—'}
-                      </p>
+                      <p className="font-medium text-white">{[u.firstName, u.lastName].filter(Boolean).join(' ') || '—'}</p>
                       <p className="text-gray-500 text-xs">{u.email}</p>
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-gray-300">{u.referralCode}</td>
                     <td className="px-4 py-3 text-emerald-400 capitalize">{u.package ?? '—'}</td>
-                    <td className="px-4 py-3 text-right text-white">
-                      ${(u.investmentAmount ?? 0).toLocaleString()}
-                    </td>
+                    <td className="px-4 py-3 text-right text-white">${(u.investmentAmount ?? 0).toLocaleString()}</td>
                     <td className="px-4 py-3 text-center">
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium capitalize ${
-                          u.isEmailVerified === true
-                            ? 'bg-emerald-500/10 text-emerald-400'
-                            : 'bg-gray-500/10 text-gray-400'
-                        }`}
-                      >
-                        {u.isEmailVerified ? 'Verified' : 'Not Verified'}
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
+                        u.isActive === false
+                          ? 'bg-red-500/10 text-red-400'
+                          : u.isEmailVerified
+                          ? 'bg-emerald-500/10 text-emerald-400'
+                          : 'bg-gray-500/10 text-gray-400'
+                      }`}>
+                        {u.isActive === false ? 'Suspended' : u.isEmailVerified ? 'Verified' : 'Not Verified'}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right text-gray-400 text-xs">
                       {u.createdAt ? format(new Date(u.createdAt), 'MMM d, yyyy') : '—'}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/admin/users/${u._id}`}
-                        className="text-xs text-emerald-400 hover:text-emerald-300 hover:underline"
-                      >
-                        View
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                        <Link href={`/admin/users/${u._id}`} className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-500/20 hover:text-emerald-300 transition-colors">
+                          View
+                        </Link>
+                        {u.isActive === false ? (
+                          <button
+                            onClick={() => setModal({ type: 'activate', user: u })}
+                            className="inline-flex items-center gap-1 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-400 hover:bg-sky-500/20 hover:text-sky-300 transition-colors"
+                          >
+                            <ShieldCheck size={12} /> Activate
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => setModal({ type: 'suspend', user: u })}
+                            className="inline-flex items-center gap-1 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-400 hover:bg-yellow-500/20 hover:text-yellow-300 transition-colors"
+                          >
+                            <ShieldOff size={12} /> Suspend
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setModal({ type: 'delete', user: u })}
+                          className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-400 hover:bg-red-500/20 hover:text-red-300 transition-colors"
+                        >
+                          <Trash2 size={12} /> Delete
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -224,9 +276,7 @@ export default function AdminUsersView() {
           >
             ← Prev
           </button>
-          <span className="text-xs text-gray-400">
-            Page {page} of {totalPages}
-          </span>
+          <span className="text-xs text-gray-400">Page {page} of {totalPages}</span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
@@ -234,6 +284,48 @@ export default function AdminUsersView() {
           >
             Next →
           </button>
+        </div>
+      )}
+
+      {/* Confirm Modal */}
+      {modal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d120d] p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-bold text-white capitalize">
+                {modal.type === 'suspend' ? 'Suspend User' : modal.type === 'activate' ? 'Activate User' : 'Delete User'}
+              </h2>
+              <button onClick={() => setModal(null)} className="text-gray-400 hover:text-white"><X size={18} /></button>
+            </div>
+            <p className="text-sm text-gray-400 mb-6">
+              {modal.type === 'delete'
+                ? <>Are you sure you want to <span className="text-red-400 font-semibold">permanently delete</span> <span className="text-white">{modal.user.email}</span>? This cannot be undone.</>
+                : modal.type === 'suspend'
+                ? <>Suspend <span className="text-white">{modal.user.email}</span>? They will lose access until reactivated.</>
+                : <>Activate <span className="text-white">{modal.user.email}</span>? Their account access will be restored.</>
+              }
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setModal(null)}
+                className="text-sm text-gray-400 hover:text-white border border-white/10 rounded-lg px-4 py-2 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirm}
+                disabled={isPending}
+                className={`text-sm font-semibold rounded-lg px-4 py-2 transition-colors disabled:opacity-50 flex items-center gap-2 text-white ${
+                  modal.type === 'delete' ? 'bg-red-600 hover:bg-red-500' :
+                  modal.type === 'suspend' ? 'bg-yellow-600 hover:bg-yellow-500' :
+                  'bg-sky-600 hover:bg-sky-500'
+                }`}
+              >
+                {isPending && <Loader2 size={14} className="animate-spin" />}
+                {modal.type === 'delete' ? 'Delete' : modal.type === 'suspend' ? 'Suspend' : 'Activate'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

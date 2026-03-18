@@ -5,6 +5,7 @@ import type {
   AdminUserItem,
   AdminWithdrawalItem,
   AdminTransactionItem,
+  GiftItem,
 } from '@/types/backend';
 
 export const adminService = {
@@ -18,6 +19,15 @@ export const adminService = {
 
   getUserById: (id: string) =>
     api.get<{ success: boolean; data: unknown }>(`/admin/users/${id}`).then((r) => r.data),
+
+  deleteUser: (id: string) =>
+    api.delete<{ success: boolean; message: string }>(`/admin/users/${id}`).then((r) => r.data),
+
+  suspendUser: (id: string, reason?: string) =>
+    api.post<{ success: boolean; message: string }>(`/admin/users/${id}/suspend`, { reason }).then((r) => r.data),
+
+  activateUser: (id: string) =>
+    api.post<{ success: boolean; message: string }>(`/admin/users/${id}/activate`).then((r) => r.data),
 
   getWithdrawals: (page = 1, limit = 20, status?: string) =>
     api
@@ -33,9 +43,22 @@ export const adminService = {
     api.get<{ success: boolean; data: unknown }>(`/admin/pair-logs/${userId}`).then((r) => r.data),
 
   getMLMTree: (userId: string) =>
-    api.get<{ success: boolean; data: unknown }>(`/admin/mlm-tree/${userId}`).then((r) => r.data),
+    api.get<{ success: boolean; data: unknown }>(`/admin/mlm-tree/${userId}`, { params: { levels: 10 } }).then((r) => r.data),
 
-  // Monthly distribution (routes on /api/admin/*)
+  // Gift management
+  sendGift: (payload: { userId: string; amount: number; giftType?: string; message?: string; adminNotes?: string }) =>
+    api.post<{ success: boolean; message: string; data: { gift: GiftItem } }>('/admin/gift/send', payload).then((r) => r.data),
+
+  getGifts: (page = 1, limit = 50) =>
+    api.get<{ success: boolean; data: GiftItem[]; total: number }>('/admin/gifts', { params: { page, limit } }).then((r) => r.data),
+
+  getUserGifts: (userId: string, page = 1, limit = 50) =>
+    api.get<{ success: boolean; data: GiftItem[]; total: number }>(`/admin/gifts/user/${userId}`, { params: { page, limit } }).then((r) => r.data),
+
+  getSentGifts: (page = 1, limit = 50) =>
+    api.get<{ success: boolean; data: GiftItem[] }>('/admin/gifts/sent', { params: { page, limit } }).then((r) => r.data),
+
+  // Monthly distribution
   distributeMonthlyIncome: () =>
     api.post<{ success: boolean; message: string }>('/admin/distribute-monthly-income').then((r) => r.data),
 

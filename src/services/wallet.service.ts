@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import type { GetWalletBalanceResponse, GetWalletHistoryResponse } from '@/types/backend';
+import type { GetWalletBalanceResponse, GetWalletHistoryResponse, GiftItem } from '@/types/backend';
 
 export const walletService = {
   getBalance: () =>
@@ -16,4 +16,7 @@ export const walletService = {
 
   getMonthlyIncome: () =>
     api.get<{ success: boolean; data: unknown }>('/wallet/monthly-income').then((r) => r.data),
+
+  getGifts: (page = 1, limit = 50) =>
+    api.get<{ success: boolean; data: GiftItem[]; total: number }>('/wallet/gifts', { params: { page, limit } }).then((r) => r.data),
 };

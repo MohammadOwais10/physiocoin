@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, ArrowDownToLine, Receipt,
-  ChevronLeft, LogOut, ShieldCheck, Coins, Settings,
+  ChevronLeft, LogOut, ShieldCheck, Coins, Settings, Gift,
 } from 'lucide-react';
 import { cn } from '@/lib';
 import { useAuth, getUserDisplayName } from '@/context/AuthContext';
@@ -21,6 +21,7 @@ const NAV_SECTIONS = [
     label: 'Management',
     items: [
       { label: 'Users',        href: '/admin/users',        icon: Users           },
+      { label: 'Gifts',        href: '/admin/gifts',        icon: Gift            },
     ],
   },
   {

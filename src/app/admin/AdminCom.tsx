@@ -15,6 +15,7 @@ const getPageMeta = (pathname: string): { title: string; crumbs: string[] } => {
   if (pathname === '/admin/withdrawals')  return { title: 'Withdrawals', crumbs: ['Admin', 'Withdrawals']        };
   if (pathname === '/admin/transactions') return { title: 'Transactions',crumbs: ['Admin', 'Transactions']       };
   if (pathname === '/admin/phy')          return { title: 'PHY Stats',   crumbs: ['Admin', 'PHY Token', 'Stats'] };
+  if (pathname === '/admin/gifts')        return { title: 'Gifts',       crumbs: ['Admin', 'Gifts']              };
   if (pathname === '/admin/system')       return { title: 'Controls',    crumbs: ['Admin', 'System', 'Controls'] };
   return { title: 'Admin', crumbs: ['Admin'] };
 };

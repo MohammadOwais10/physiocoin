@@ -10,14 +10,21 @@ import {
   AlertTriangle, ShieldCheck, Mail, Calendar, DollarSign,
   Package, Hash, CheckCircle2, XCircle, ChevronDown,
   TrendingUp, Wallet, CalendarDays, Users, Clock,
-  BarChart3, ArrowLeftRight,
+  BarChart3, Gift, X, History,
+  ArrowLeftRight,
 } from 'lucide-react';
+import type { GiftItem } from '@/types/backend';
 import { cn } from '@/lib';
 import { adminService } from '@/services/admin.service';
 import { getApiError } from '@/lib/api';
-import type { DirectPair, DirectPairUser, CurrentMonthPairs } from '@/types/backend';
+
+const GIFT_TYPES = ['bonus', 'reward', 'promotion', 'custom'] as const;
 
 /* ── Types ── */
+interface AdminTreeResponse {
+  user?: { _id?: string; email?: string; firstName?: string; lastName?: string; referralCode?: string; package?: string; investmentAmount?: number };
+  tree?: MLMNode[];
+}
 interface UserDetail {
   _id: string; firstName: string; lastName: string; email: string;
   referralCode: string; role: string; isEmailVerified: boolean;
@@ -78,7 +85,6 @@ function getInitials(str: string): string {
 function nodeName(n: MLMNode): string {
   return [n.firstName, n.lastName].filter(Boolean).join(' ') || n.email?.split('@')[0] || 'Unknown';
 }
-
 /** Replicate backend getPairDetails carry-forward logic on the frontend */
 function computeDirectPairs(
   rawPairs: UserDetail['directPairs'],
@@ -162,10 +168,12 @@ function TreeNode({ node, depth = 0 }: { node: MLMNode; depth?: number }) {
   const hasChildren = children.length > 0;
   const c = DEPTH_CONFIG[Math.min(depth, DEPTH_CONFIG.length - 1)];
   const name = nodeName(node);
+  const initials = getInitials(name);
   const n = children.length;
 
   return (
     <div className="flex flex-col items-center">
+      {/* Card */}
       <div
         onClick={() => hasChildren && setOpen((o) => !o)}
         className={cn(
@@ -176,22 +184,36 @@ function TreeNode({ node, depth = 0 }: { node: MLMNode; depth?: number }) {
         )}
       >
         <div className={cn('absolute left-0 inset-y-3 w-1 rounded-r-full', c.accent)} />
-        <div className={cn('mx-auto mb-2 rounded-full border-2 flex items-center justify-center font-bold', depth === 0 ? 'h-12 w-12 text-base' : 'h-10 w-10 text-sm', c.avatar)}>
-          {getInitials(name)}
+
+        {/* Avatar */}
+        <div className={cn(
+          'mx-auto mb-2 rounded-full border-2 flex items-center justify-center font-bold',
+          depth === 0 ? 'h-12 w-12 text-base' : 'h-10 w-10 text-sm',
+          c.avatar,
+        )}>
+          {initials}
         </div>
+
         <p className="text-[11px] font-semibold text-white/90 truncate leading-snug">{name}</p>
-        <div className={cn('mx-auto mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-widest uppercase', c.badge)}>
-          {depth === 0 ? '★ ROOT' : `L${depth}`}
+
+        <div className={cn(
+          'mx-auto mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-bold tracking-widest uppercase',
+          c.badge,
+        )}>
+          {depth === 0 ? '★ YOU' : `L${depth}`}
         </div>
+
         {node.package && (
           <div className="mt-1.5 flex items-center justify-center gap-1">
             <div className={cn('h-1.5 w-1.5 rounded-full', c.dot)} />
             <span className="text-[10px] text-white/55 capitalize">{node.package}</span>
           </div>
         )}
+
         {node.investmentAmount != null && node.investmentAmount > 0 && (
           <p className="mt-0.5 text-[10px] text-white/30 font-mono">${node.investmentAmount.toLocaleString()}</p>
         )}
+
         {hasChildren && (
           <div className="mt-2 flex items-center justify-center gap-1">
             <span className="text-[10px] text-white/30">{n} ref{n !== 1 ? 's' : ''}</span>
@@ -199,11 +221,18 @@ function TreeNode({ node, depth = 0 }: { node: MLMNode; depth?: number }) {
           </div>
         )}
       </div>
+
+      {/* Connectors */}
       {hasChildren && open && (
         <>
           <div className={cn('w-0.5 h-10', c.line)} />
           <div className="relative flex">
-            {n > 1 && <div className={cn('absolute top-0 h-0.5 pointer-events-none', c.line)} style={{ left: `${50 / n}%`, right: `${50 / n}%` }} />}
+            {n > 1 && (
+              <div
+                className={cn('absolute top-0 h-0.5 pointer-events-none', c.line)}
+                style={{ left: `${50 / n}%`, right: `${50 / n}%` }}
+              />
+            )}
             {children.map((child, i) => (
               <div key={child.id ?? i} className="flex-1 flex flex-col items-center min-w-[180px]">
                 <div className={cn('w-0.5 h-10', c.line)} />
@@ -280,7 +309,6 @@ function LevelsView({ data }: { data: Record<string, LevelData> }) {
     </div>
   );
 }
-
 /* ── Pairs View (same structure as dashboard PairsView) ── */
 function PairsView({ data }: { data: PairsData }) {
   const cm = data.currentMonth;
@@ -389,6 +417,13 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const [tab, setTab] = useState<'tree' | 'levels' | 'pairs'>('tree');
 
+  // Gift modal state
+  const [showGift, setShowGift] = useState(false);
+  const [giftAmount, setGiftAmount] = useState('');
+  const [giftType, setGiftType] = useState<typeof GIFT_TYPES[number]>('bonus');
+  const [giftMessage, setGiftMessage] = useState('');
+  const [giftNotes, setGiftNotes] = useState('');
+
   const { data: userRes, isLoading: userLoading } = useQuery({
     queryKey: ['admin', 'user', userId],
     queryFn: () => adminService.getUserById(userId),
@@ -410,6 +445,23 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
     onError: (err) => toast.error(getApiError(err)),
   });
 
+  const giftMutation = useMutation({
+    mutationFn: () =>
+      adminService.sendGift({
+        userId,
+        amount: parseFloat(giftAmount),
+        giftType,
+        message: giftMessage || undefined,
+        adminNotes: giftNotes || undefined,
+      }),
+    onSuccess: (res) => {
+      toast.success(res.message || 'Gift sent successfully');
+      setShowGift(false);
+      setGiftAmount(''); setGiftType('bonus'); setGiftMessage(''); setGiftNotes('');
+    },
+    onError: (err) => toast.error(getApiError(err)),
+  });
+
   if (userLoading) {
     return (
       <div className="flex justify-center py-20">
@@ -418,12 +470,10 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
     );
   }
 
-  const resData = userRes?.data as { user?: UserDetail; wallet?: Record<string, number>; pairMatching?: Record<string, unknown> } | undefined;
-  const u = (resData as any)?.user ?? resData as UserDetail | undefined;
-  const wallet = (resData as any)?.wallet ?? null;
-  const pm = (resData as any)?.pairMatching ?? null;
-  const directReferrals: PopulatedRef[] = (u as any)?.directReferrals ?? [];
-
+  const resData = userRes?.data as { user?: UserDetail & { directReferrals?: PopulatedRef[] }; wallet?: Record<string, number> } | undefined;
+  const u = resData?.user ?? (userRes?.data as UserDetail & { directReferrals?: PopulatedRef[] } | undefined);
+  const wallet = resData?.wallet ?? null;
+  const directReferrals: PopulatedRef[] = u?.directReferrals ?? [];
   if (!u) {
     return (
       <div className="flex flex-col items-center py-20 gap-3 text-red-400">
@@ -438,7 +488,22 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
   const ini  = name.slice(0, 2).toUpperCase();
 
   // Tree + levels
-  const treeRoot = treeRes?.data as MLMNode | undefined;
+  // Admin API returns { user, tree: [children], levels } — construct root node
+  const rawTree = treeRes?.data as AdminTreeResponse | undefined;
+  const treeUser = rawTree?.user;
+  const treeRoot: MLMNode | undefined = treeUser
+    ? {
+        id: treeUser._id,
+        _id: treeUser._id,
+        email: treeUser.email,
+        firstName: treeUser.firstName,
+        lastName: treeUser.lastName,
+        referralCode: treeUser.referralCode,
+        package: treeUser.package,
+        investmentAmount: treeUser.investmentAmount,
+        children: rawTree?.tree ?? [],
+      }
+    : undefined;
   const levelsData = treeRoot ? extractLevelsFromTree(treeRoot) : {};
 
   // Pairs — replicate getPairDetails logic using user.directPairs + directReferrals lookup
@@ -511,14 +576,23 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
                 </div>
               </div>
             </div>
-            <button
-              onClick={() => distributeMutation.mutate()}
-              disabled={distributeMutation.isPending}
-              className="inline-flex items-center gap-2 rounded-badge bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-60"
-            >
-              {distributeMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
-              Distribute Income
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={() => setShowGift(true)}
+                className="inline-flex items-center gap-2 rounded-badge bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+              >
+                <Gift size={13} />
+                Send Gift
+              </button>
+              <button
+                onClick={() => distributeMutation.mutate()}
+                disabled={distributeMutation.isPending}
+                className="inline-flex items-center gap-2 rounded-badge bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-60"
+              >
+                {distributeMutation.isPending ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />}
+                Distribute Income
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mt-6">
@@ -639,23 +713,117 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
         </div>
 
         {/* Tab content */}
-        {treeLoading && tab !== 'pairs' ? (
-          <div className="flex justify-center py-16"><Loader2 className="animate-spin text-emerald-400" size={28} /></div>
-        ) : tab === 'tree' ? (
-          <div className="overflow-x-auto rounded-xl border border-emerald-500/20 bg-surface-card p-8 min-h-64">
-            {treeRoot
-              ? <TreeNode node={treeRoot} />
-              : <div className="text-center text-gray-500 py-12">No referral tree yet.</div>}
-          </div>
+        {tab === 'tree' ? (
+          treeLoading ? (
+            <div className="flex justify-center py-16"><Loader2 className="animate-spin text-emerald-400" size={28} /></div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl border border-emerald-500/20 bg-surface-card p-8 min-h-64">
+              {treeRoot
+                ? <TreeNode node={treeRoot} />
+                : <div className="text-center text-gray-500 py-12">No referral tree yet.</div>}
+            </div>
+          )
         ) : tab === 'levels' ? (
-          Object.keys(levelsData).length > 0
-            ? <LevelsView data={levelsData} />
-            : <div className="text-center text-gray-500 py-12 rounded-xl border border-emerald-500/20 bg-surface-card">No level data available.</div>
-        ) : (
-          <PairsView data={pairsData} />
-        )}
+          treeLoading ? (
+            <div className="flex justify-center py-16"><Loader2 className="animate-spin text-emerald-400" size={28} /></div>
+          ) : Object.keys(levelsData).length > 0 ? (
+            <LevelsView data={levelsData} />
+          ) : (
+            <div className="text-center text-gray-500 py-12 rounded-xl border border-emerald-500/20 bg-surface-card">No level data available.</div>
+          )
+        ) : tab === 'pairs' ? (
+            (
+             <PairsView data={pairsData} />
+          )
+        ) : null}
       </div>
+
+      {/* Send Gift Modal */}
+      {showGift && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+          <div className="w-full max-w-lg rounded-2xl border border-emerald-500/30 bg-surface-card p-6 shadow-2xl">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                <Gift size={16} className="text-emerald-400" /> Send Gift to {name}
+              </h2>
+              <button
+                onClick={() => { setShowGift(false); setGiftAmount(''); setGiftType('bonus'); setGiftMessage(''); setGiftNotes(''); }}
+                className="text-gray-400 hover:text-white"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs text-gray-400 mb-1.5 block">Amount (USD) <span className="text-red-400">*</span></label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={giftAmount}
+                    onChange={(e) => setGiftAmount(e.target.value)}
+                    placeholder="e.g. 100"
+                    className="w-full rounded-lg border border-white/10 bg-white/5 text-sm text-white placeholder-gray-500 px-3 py-2 outline-none focus:border-emerald-500"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs text-gray-400 mb-1.5 block">Gift Type</label>
+                  <select
+                    value={giftType}
+                    onChange={(e) => setGiftType(e.target.value as typeof GIFT_TYPES[number])}
+                    className="w-full rounded-lg border border-white/10 bg-surface-card text-sm text-white px-3 py-2 outline-none focus:border-emerald-500"
+                  >
+                    {GIFT_TYPES.map((t) => (
+                      <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs text-gray-400 mb-1.5 block">Message (optional)</label>
+                <input
+                  value={giftMessage}
+                  onChange={(e) => setGiftMessage(e.target.value)}
+                  placeholder="Visible to the recipient"
+                  className="w-full rounded-lg border border-white/10 bg-white/5 text-sm text-white placeholder-gray-500 px-3 py-2 outline-none focus:border-violet-500"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs text-gray-400 mb-1.5 block">Admin Notes (optional)</label>
+                <textarea
+                  value={giftNotes}
+                  onChange={(e) => setGiftNotes(e.target.value)}
+                  placeholder="Internal notes — not visible to user"
+                  rows={2}
+                  className="w-full rounded-lg border border-white/10 bg-white/5 text-sm text-white placeholder-gray-500 px-3 py-2 outline-none focus:border-emerald-500 resize-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3 justify-end mt-6">
+              <button
+                onClick={() => { setShowGift(false); setGiftAmount(''); setGiftType('bonus'); setGiftMessage(''); setGiftNotes(''); }}
+                className="text-sm text-gray-400 hover:text-white border border-white/10 rounded-lg px-4 py-2 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => giftMutation.mutate()}
+                disabled={!giftAmount || parseFloat(giftAmount) <= 0 || giftMutation.isPending}
+                className="text-sm bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg px-4 py-2 transition-colors disabled:opacity-50 flex items-center gap-2"
+              >
+                {giftMutation.isPending && <Loader2 size={14} className="animate-spin" />}
+                Send Gift
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   );
 }
+

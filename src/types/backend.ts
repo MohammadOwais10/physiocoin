@@ -283,6 +283,20 @@ export interface AdminWithdrawalItem {
   txHash?: string;
 }
 
+/** Gift item */
+export interface GiftItem {
+  _id: string;
+  sentBy: { _id: string; email: string; firstName: string; lastName: string } | string;
+  receivedBy: { _id: string; email: string; firstName: string; lastName: string } | string;
+  amount: number;
+  giftType: 'bonus' | 'reward' | 'promotion' | 'custom';
+  message?: string;
+  adminNotes?: string;
+  status: 'pending' | 'processed' | 'failed';
+  processedAt?: string;
+  createdAt: string;
+}
+
 /** Transaction item from GET /api/admin/transactions — userId is populated */
 export interface AdminTransactionItem {
   _id: string;

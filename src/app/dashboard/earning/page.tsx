@@ -9,7 +9,7 @@ import { walletService } from "@/services/wallet.service";
 import { mlmService } from "@/services/mlm.service";
 import { useAuth } from "@/context/AuthContext";
 import { format } from "date-fns";
-import type { WalletHistoryItem } from "@/types/backend";
+import type { WalletHistoryItem, GiftItem } from "@/types/backend";
 
 interface EarnCardProps {
   title: string;
@@ -68,6 +68,13 @@ export default function EarningPage() {
     staleTime: 60_000,
   });
 
+  const { data: giftsRes } = useQuery({
+    queryKey: ['wallet', 'gifts'],
+    queryFn: () => walletService.getGifts(),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
+
   const { data: levelsRes } = useQuery({
     queryKey: ['mlm', 'levels'],
     queryFn: () => mlmService.getLevels(),
@@ -78,13 +85,13 @@ export default function EarningPage() {
   const w = walletData?.data;
   const phy = phyPortfolioRes?.data;
   const history: WalletHistoryItem[] = walletHistoryRes?.data ?? [];
-
+  const gifts: GiftItem[] = giftsRes?.data ?? [];
+  
   const pairsData = pairsRes?.data;
   const totalPairsMatched = pairsData?.totalPairsMatched ?? 0;
-  const totalPairRewards = pairsData?.totalPairRewards ?? 0;
-  const carryForwardLeft = pairsData?.carryForwardLeft ?? 0;
-  const carryForwardRight = pairsData?.carryForwardRight ?? 0;
-
+  const totalPairRewards = pairsData?.totalRewardsEarned ?? 0;
+  const carryForwardLeft = pairsData?.currentMonth?.carryForwardLeft ?? 0;
+  const carryForwardRight = pairsData?.currentMonth?.carryForwardRight ?? 0;
   const levelsData = levelsRes?.data;
   const levelRows = levelsData
     ? Array.from({ length: 10 }, (_, i) => {
@@ -233,6 +240,36 @@ export default function EarningPage() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Gift Income History */}
+      {gifts.length > 0 && (
+        <div>
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3 flex items-center gap-2">
+            <Gift size={14} /> Gift Income
+          </h2>
+          <div className="rounded-xl border border-emerald-500/20 bg-surface-card overflow-hidden">
+            <div className="divide-y divide-emerald-500/10">
+              {gifts.slice(0, 10).map((g) => (
+                <div key={g._id} className="flex items-center justify-between px-4 py-3 hover:bg-white/5 transition-colors">
+                  <div>
+                    <p className="text-sm text-white capitalize">{g.giftType} Gift</p>
+                    {g.message && <p className="text-xs text-gray-500 mt-0.5">{g.message}</p>}
+                    <span className={`inline-block mt-0.5 text-xs rounded-full px-2 py-0.5 ${
+                      g.status === 'processed' ? 'bg-emerald-500/10 text-emerald-400' :
+                      g.status === 'pending'   ? 'bg-yellow-500/10 text-yellow-400' :
+                                                  'bg-red-500/10 text-red-400'
+                    }`}>{g.status}</span>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm font-semibold text-emerald-400">+${g.amount.toLocaleString()}</p>
+                    <p className="text-xs text-gray-500">{g.createdAt ? format(new Date(g.createdAt), 'MMM d, yyyy') : '—'}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

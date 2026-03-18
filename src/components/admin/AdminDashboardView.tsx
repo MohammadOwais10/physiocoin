@@ -106,7 +106,7 @@ export default function AdminDashboardView() {
   const recentUsers: AdminUserItem[]            = usersRes?.data ?? [];
   const pendingWithdrawals: AdminWithdrawalItem[] = withdrawRes?.data ?? [];
   const pendingCount         = d?.withdrawals?.pending ?? 0;
-
+console.log("d",d)
   if (isLoading) {
     return (
       <div className="flex justify-center py-20">

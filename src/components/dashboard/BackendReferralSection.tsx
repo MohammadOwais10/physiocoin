@@ -110,7 +110,7 @@ export default function BackendReferralSection() {
       <div>
         <h3 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
           <Users size={20} className="text-emerald-400" />
-          Direct Referrals ({directs.length})
+          Direct Referrals({directs.length})
         </h3>
         {directLoading ? (
           <div className="flex justify-center py-8"><Loader2 className="animate-spin text-emerald-400" size={24} /></div>
