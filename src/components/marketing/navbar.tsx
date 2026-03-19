@@ -47,6 +47,13 @@ const Navbar = () => {
 
           {/* Desktop Navigation - Right */}
           <div className="hidden lg:flex items-center gap-4">
+            {/* ICO Button */}
+              <CommonButton
+                onClick={() => router.push("/ico")}
+                title="ICO"
+                width="100px"
+                transparent={true}
+              />
             {!isAuthenticated ? (
               <AnimatedBorderTrail
                 trailSize="sm"
@@ -96,7 +103,17 @@ const Navbar = () => {
               </nav>
 
               {/* Mobile Authentication */}
-              <div className="flex justify-start">
+              <div className="flex flex-col gap-3">
+                {/* ICO Button */}
+                <CommonButton
+                  onClick={() => {
+                    router.push("/ico");
+                    setIsMobileMenuOpen(false);
+                  }}
+                  title="ICO"
+                  width="170px"
+                />
+                
                 {!isAuthenticated ? (
                   <CommonButton
                     onClick={() => {
@@ -113,7 +130,7 @@ const Navbar = () => {
                       setIsMobileMenuOpen(false);
                     }}
                     title="Dashboard"
-                    width="140px"
+                    width="170px"
                   />
                 )}
               </div>

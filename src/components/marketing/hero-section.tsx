@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import CommonButton from "../ui/CommonButton";
+import { useRouter } from "next/navigation";
 
 const FloatingLines = dynamic(
   () => import("@/components/common/floating-lines").then((m) => ({ default: m.FloatingLines })),
@@ -9,6 +10,7 @@ const FloatingLines = dynamic(
 );
 
 export function HeroSection() {
+  const router = useRouter();
   return (
     <div className="relative w-full h-screen">
       <FloatingLines
@@ -34,7 +36,7 @@ export function HeroSection() {
 
               <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
                 <CommonButton title="Explore" width="140px" onClick={() => window.location.href = "#investment-packages"} />
-
+               <CommonButton title="Buy Token" width="140px" transparent={true} onClick={() => router.push("/ico")} />
               </div>
             </div>
           </div>

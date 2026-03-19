@@ -7,12 +7,14 @@ export default function CommonButton({
   onClick,
   disabled,
   scale,
+  transparent = false,
 }: {
   title: string;
   width?: string;
   onClick?: () => void;
   disabled?: boolean;
   scale?: number;
+  transparent?: boolean;
 }) {
 
 
@@ -30,7 +32,7 @@ export default function CommonButton({
         }
       }}
       style={{
-        background: disabled ? disabledBg : defaultBg,
+        background: disabled ? disabledBg : transparent ? undefined : defaultBg,
         width: width ? width : "100%",
         overflow: "hidden",
         cursor: disabled ? "not-allowed" : "pointer",
@@ -41,6 +43,7 @@ export default function CommonButton({
         transition-all duration-300 ease-in-out transform 
         whitespace-nowrap
         ${!disabled ? `hover:scale-${scale ?? 105}` : ""}
+        ${transparent ? "bg-green-600/10 border border-green-500 text-green-600" : ""}
       `}
     >
       <p>{title}</p>
