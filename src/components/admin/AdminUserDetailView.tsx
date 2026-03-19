@@ -789,18 +789,14 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
             <thead className="bg-emerald-500/[0.04] border-b border-emerald-500/20">
               <tr>
                 <th className="px-5 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Email</th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Referral Code</th>
-                <th className="px-4 py-3 text-left text-[11px] font-semibold text-gray-500 uppercase">Package</th>
-                <th className="px-4 py-3 text-right text-[11px] font-semibold text-gray-500 uppercase">Investment</th>
+                <th className="px-4 py-3  text-left text-[11px] font-semibold text-gray-500 uppercase">Investment</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-emerald-500/10">
               {directReferrals.map((ref, i) => (
                 <tr key={i} className="hover:bg-emerald-500/[0.03] transition-colors">
                   <td className="px-5 py-3 text-xs text-gray-300">{ref.email}</td>
-                  <td className="px-4 py-3 text-xs font-mono text-gray-300">{ref.referralCode}</td>
-                  <td className="px-4 py-3 text-xs text-gray-300 capitalize">{ref.package ?? '—'}</td>
-                  <td className="px-4 py-3 text-right text-xs font-bold text-emerald-400">${(ref.investmentAmount ?? 0).toLocaleString()}</td>
+                  <td className="px-4 py-3  text-left text-xs font-bold text-emerald-400">${(ref.investmentAmount ?? 0).toLocaleString()}</td>
                 </tr>
               ))}
             </tbody>

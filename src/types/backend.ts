@@ -479,7 +479,7 @@ export interface BinaryTeamStats {
 export interface PHYStake {
   id: string;
   amount: number;
-  usdValue: number;
+  USDValue: number;
   // API response fields
   duration?: number;
   lockPeriod?: number;

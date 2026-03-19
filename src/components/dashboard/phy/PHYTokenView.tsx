@@ -91,6 +91,7 @@ export default function PHYTokenView() {
     staleTime: 30_000,
   });
 
+
   const { data: rewardsRes, isLoading: rewardsLoading } = useQuery({
     queryKey: ['phy', 'rewards'],
     queryFn: () => phyService.getRewards(),
@@ -217,6 +218,7 @@ export default function PHYTokenView() {
   })();
   const rewards: PHYReward[] = rewardsRes?.data?.rewards ?? [];
 
+  console.log("tokenInfo",tokenInfo)
   // Send USDT on-chain (same flow as package purchase)
   const handleSendUSDT = async () => {
     if (!isConnected || !address) { open(); return; }
@@ -275,14 +277,13 @@ export default function PHYTokenView() {
               </div>
               <h3 className="text-lg font-semibold text-white">Token Information</h3>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {[
                 { label: 'Token Name', value: tokenInfo.name || 'PHYC Token' },
                 { label: 'Symbol', value: tokenInfo.symbol || 'PHYC' },
                 { label: 'Current Price', value: `$${tokenInfo.price || tokenInfo.priceUSD || '0.00'}` },
-                { label: 'Market Cap', value: `$${(tokenInfo.marketCap ?? 0).toLocaleString()}` },
-                { label: 'Circulating Supply', value: (Number(tokenInfo.circulatingSupply) ?? 0).toLocaleString() },
-                { label: 'Total Supply', value: (Number(tokenInfo.totalSupply) ?? 0).toLocaleString() },
+
+                { label: 'Total Supply', value: "710 M"},
               ].map((s) => (
                 <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-4">
                   <p className="text-xs text-gray-400 mb-1">{s.label}</p>
@@ -366,7 +367,7 @@ export default function PHYTokenView() {
                   { label: 'Available', value: (portfolio.balance ?? 0).toLocaleString(), icon: <Unlock size={16} />, accent: 'emerald' },
                   { label: 'Total Value (USD)', value: `$${(portfolio.usdValue ?? 0).toLocaleString()}`, icon: <TrendingUp size={16} />, accent: 'emerald' },
                   { label: 'Reward Balance', value: (portfolio.rewardBalance ?? 0).toLocaleString(), icon: <Gift size={16} />, accent: 'amber' },
-                  { label: 'Unclaimed Rewards', value: (portfolio.rewardSummary?.unclaimedRewards ?? 0).toLocaleString(), icon: <Gift size={16} />, accent: 'yellow' },
+                  // { label: 'Unclaimed Rewards', value: (portfolio.rewardSummary?.unclaimedRewards ?? 0).toLocaleString(), icon: <Gift size={16} />, accent: 'yellow' },
                 ].map((s) => (
                   <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-5">
                     <div className="flex items-center gap-2 mb-2">
@@ -560,7 +561,7 @@ export default function PHYTokenView() {
                             {(s.amount ?? 0).toLocaleString()} PHYC
                           </td>
                           <td className="px-4 py-3 text-right text-white">
-                            ${(s.usdValue ?? 0).toLocaleString()}
+                            ${(s.USDValue ?? 0).toLocaleString()}
                           </td>
                           <td className="px-4 py-3 text-center text-gray-300">{s.duration ?? s.lockPeriod}mo</td>
                           <td className="px-4 py-3 text-center">
