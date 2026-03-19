@@ -40,7 +40,7 @@ export default function LoginForm() {
       if (res.success && res.data?.token && res.data?.user) {
         setAuth(res.data.token, res.data.user);
         toast.success('Welcome back!');
-        router.push('/dashboard');
+        router.push(res.data.user.role === 'admin' ? '/admin' : '/dashboard');
       } else {
         toast.error(res.message || 'Login failed. Please try again.');
       }
