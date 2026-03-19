@@ -35,11 +35,11 @@ const Footer = () => {
               <div className="space-y-6">
                 <h4 className="text-lg font-semibold text-white mb-6">Quick Links</h4>
                 <ul className="space-y-3">
-                  <li><a href="#" className="text-gray-400 hover:text-green-400 transition-colors duration-300">About Us</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-green-400 transition-colors duration-300">Tokenomics</a></li>
+                  <li><a href="/#about" className="text-gray-400 hover:text-green-400 transition-colors duration-300">About Us</a></li>
+                  <li><a href="/#tokenomics" className="text-gray-400 hover:text-green-400 transition-colors duration-300">Tokenomics</a></li>
                   <li><a href="#" className="text-gray-400 hover:text-green-400 transition-colors duration-300">Investment Plans</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-green-400 transition-colors duration-300">Whitepaper</a></li>
-                  <li><a href="#" className="text-gray-400 hover:text-green-400 transition-colors duration-300">Roadmap</a></li>
+                  <li><a href="/BusinessPlanPhysioCoin.pdf" target="_blank" className="text-gray-400 hover:text-green-400 transition-colors duration-300">Whitepaper</a></li>
+                  <li><a href="/#roadmap" className="text-gray-400 hover:text-green-400 transition-colors duration-300">Roadmap</a></li>
                 </ul>
               </div>
 

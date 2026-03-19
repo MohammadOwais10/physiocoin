@@ -13,7 +13,7 @@ const specs = [
   { label: "Consensus",    value: "Proof of Staked Authority" },
   { label: "Speed",        value: "~3 Second Finality" },
   { label: "Supply",       value: "710 Million (Fixed)" },
-  { label: "Token Price",  value: "0.17 USD" },
+  { label: "Token Price",  value: "0.022 USD" },
 ];
 
 export default function VisionMission({ id }: { id: string }) {
@@ -103,7 +103,7 @@ export default function VisionMission({ id }: { id: string }) {
             <div className="flex flex-wrap gap-10 mt-12 pt-10 border-t border-black/15">
               {[
                 { v: "710M",  l: "Fixed Supply"     },
-                { v: "0.17$", l: "Token Price"       },
+                { v: "$0.022", l: "Token Price"       },
                 { v: "60mo",  l: "Leadership Rewards"},
                 { v: "10%",   l: "Referral Bonus"    },
               ].map((s, i) => (

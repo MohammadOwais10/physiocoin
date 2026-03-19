@@ -20,6 +20,7 @@ export default function HomePage() {
       <section className="relative w-full bg-gradient-to-r from-black via-green-900/50 to-black">
         <div className="relative container">
           <AboutSection id="about" />
+            <WhyPhysio id="why-physio" />
           <VisionMission id="vision" />
           <FeaturedInSection id="features" />
         </div>
@@ -36,7 +37,7 @@ export default function HomePage() {
       {/* Why Physio + Products */}
       <section className="relative w-full bg-gradient-to-r from-black via-green-900/50 to-black">
         <div className="relative container">
-          <WhyPhysio id="why-physio" />
+        
           <Products id="products" />
           <FAQSection />
         </div>
