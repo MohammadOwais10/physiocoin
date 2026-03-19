@@ -291,8 +291,8 @@ export default function AdminPhyWithdrawalsView() {
     <div className="space-y-5">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-bold text-white">PHY Withdrawals</h1>
-        <p className="text-sm text-gray-400 mt-0.5">Manage PHY token withdrawal requests</p>
+        <h1 className="text-2xl font-bold text-white">PHYC Withdrawals</h1>
+        <p className="text-sm text-gray-400 mt-0.5">Manage PHYC token withdrawal requests</p>
       </div>
 
       {/* Stats */}
@@ -362,7 +362,7 @@ export default function AdminPhyWithdrawalsView() {
               <thead className="border-b border-emerald-500/20 text-gray-400 text-xs uppercase bg-emerald-800/10">
                 <tr>
                   <th className="px-4 py-4 text-left">User</th>
-                  <th className="px-4 py-4 text-right">PHY</th>
+                  <th className="px-4 py-4 text-right">PHYC</th>
                   <th className="px-4 py-4 text-right">USD</th>
                   <th className="px-4 py-4 text-center">Type</th>
                   <th className="px-4 py-4 text-left">Wallet Address</th>
@@ -479,8 +479,8 @@ export default function AdminPhyWithdrawalsView() {
                   <span className="text-white break-all text-right">{resolveUser(approveTarget.userId).name}</span>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <span className="text-gray-400 shrink-0">PHY Amount:</span>
-                  <span className="text-white font-semibold">{approveTarget.amount?.toLocaleString(undefined, { maximumFractionDigits: 6 })} PHY</span>
+                  <span className="text-gray-400 shrink-0">PHYC Amount:</span>
+                  <span className="text-white font-semibold">{approveTarget.amount?.toLocaleString(undefined, { maximumFractionDigits: 6 })} PHYC</span>
                 </div>
                 {approveTarget.USDValue != null && (
                   <div className="flex justify-between gap-2">
@@ -552,7 +552,7 @@ export default function AdminPhyWithdrawalsView() {
               <div>
                 <h3 className="text-lg font-bold text-white">Reject Withdrawal</h3>
                 <p className="text-sm text-gray-400 mt-0.5">
-                  {modal.withdrawal.amount} PHY · {resolveUser(modal.withdrawal.userId).email}
+                  {modal.withdrawal.amount} PHYC · {resolveUser(modal.withdrawal.userId).email}
                 </p>
               </div>
               <button onClick={() => setModal(null)} className="text-gray-500 hover:text-white transition-colors">

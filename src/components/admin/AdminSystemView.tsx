@@ -34,11 +34,11 @@ const ACTIONS = [
   },
   {
     key: 'calcPhy' as const,
-    label: 'Calculate PHY Rewards',
-    description: 'Processes all pending PHY staking rewards. Calculates due rewards for active stakes and distributes or restakes them based on user settings.',
+    label: 'Calculate PHYC Rewards',
+    description: 'Processes all pending PHYC staking rewards. Calculates due rewards for active stakes and distributes or restakes them based on user settings.',
     icon: <BarChart3 size={18} />,
     danger: false,
-    btnLabel: 'Calculate PHY',
+    btnLabel: 'Calculate PHYC',
     btnClass: 'bg-violet-600 hover:bg-violet-500',
   },
 ];
@@ -70,7 +70,7 @@ export default function AdminSystemView() {
   const calcPhyMutation = useMutation({
     mutationFn: () => phyService.calculateRewards(),
     onSuccess: (res: any) => {
-      toast.success(res?.message || 'PHY rewards calculated');
+      toast.success(res?.message || 'PHYC rewards calculated');
       setConfirmAction(null);
     },
     onError: (err) => { toast.error(getApiError(err)); setConfirmAction(null); },

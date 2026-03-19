@@ -171,16 +171,16 @@ export default function EarningPage() {
         </>
       )}
 
-      {/* PHY Staking Rewards */}
+      {/* PHYC Staking Rewards */}
       {phy && (
         <div>
-          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">PHY Staking Rewards</h2>
+          <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">PHYC Staking Rewards</h2>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
-              { label: 'Reward Balance', value: `${(phy.rewardBalance ?? 0).toLocaleString()} PHY`, icon: <Gift size={16} /> },
-              { label: 'Total Rewards Earned', value: `${(phy.totalRewards ?? 0).toLocaleString()} PHY`, icon: <TrendingUp size={16} /> },
-              { label: 'Unclaimed Rewards', value: `${(phy.rewardSummary?.unclaimedRewards ?? 0).toLocaleString()} PHY`, icon: <Coins size={16} /> },
-              { label: 'Staked Balance', value: `${(phy.stakedBalance ?? 0).toLocaleString()} PHY`, icon: <Wallet size={16} /> },
+              { label: 'Reward Balance', value: `${(phy.rewardBalance ?? 0).toLocaleString()} PHYC`, icon: <Gift size={16} /> },
+              { label: 'Total Rewards Earned', value: `${(phy.totalRewards ?? 0).toLocaleString()} PHYC`, icon: <TrendingUp size={16} /> },
+              { label: 'Unclaimed Rewards', value: `${(phy.rewardSummary?.unclaimedRewards ?? 0).toLocaleString()} PHYC`, icon: <Coins size={16} /> },
+              { label: 'Staked Balance', value: `${(phy.stakedBalance ?? 0).toLocaleString()} PHYC`, icon: <Wallet size={16} /> },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4 flex items-center gap-3">
                 <div className="h-9 w-9 rounded-lg flex items-center justify-center bg-emerald-500/10 text-emerald-400 shrink-0">

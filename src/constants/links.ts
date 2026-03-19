@@ -62,7 +62,7 @@ export const menuItems = [
       href: "/dashboard/tree",
     },
     {
-      name: "PHY Token",
+      name: "PHYC Token",
       icon: Wallet,
       href: "/dashboard/phy",
     },

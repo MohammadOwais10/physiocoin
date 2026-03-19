@@ -174,7 +174,7 @@ export default function ICOView() {
   const minNotMet = amt > 0 && stats && amt < stats.minBuyUsd;
   const insufficientBal = amt > 0 && amt > usdtBal;
   const cantBuy = !amount || amt <= 0 || !!minNotMet || !!insufficientBal || isPending;
-  const btnLabel = !address ? 'Connect Wallet' : isPending ? (isApproved ? 'Confirming...' : 'Approving...') : insufficientBal ? 'Insufficient USDT' : !isApproved ? 'Approve USDT' : 'Buy PHY Tokens';
+  const btnLabel = !address ? 'Connect Wallet' : isPending ? (isApproved ? 'Confirming...' : 'Approving...') : insufficientBal ? 'Insufficient USDT' : !isApproved ? 'Approve USDT' : 'Buy PHYC Tokens';
   const presets = [50, 100, 250, 500, 1000];
   const progressPct = stats?.progress ?? 0;
 
@@ -218,7 +218,7 @@ export default function ICOView() {
               <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-[3.5rem] font-extrabold leading-[1.1] tracking-tight">
                 <span className="text-white">Invest in </span>
                 <span className="relative inline-block">
-                  <span className="bg-gradient-to-r from-emerald-500 via-emerald-400 to-emerald-200 bg-clip-text text-transparent">PHY Token</span>
+                  <span className="bg-gradient-to-r from-emerald-500 via-emerald-400 to-emerald-200 bg-clip-text text-transparent">PHYC Token</span>
                   <span className="absolute -bottom-1 left-0 right-0 h-[3px] rounded-full bg-gradient-to-r from-emerald-500/60 via-emerald-400/40 to-transparent blur-[1px]" />
                 </span>
                 <br />
@@ -342,15 +342,15 @@ export default function ICOView() {
                 <div className="px-5 sm:px-7 pt-6 sm:pt-7 pb-4 sm:pb-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-xl sm:text-[22px] font-bold text-white tracking-tight">Buy PHY</h2>
+                      <h2 className="text-xl sm:text-[22px] font-bold text-white tracking-tight">Buy PHYC</h2>
                       <p className="text-sm text-white/45 mt-1.5">
-                        1 PHY = <span className="text-emerald-400 font-bold">{stats?.tokenPrice ? `$${stats.tokenPrice}` : '—'}</span> USDT
+                        1 PHYC = <span className="text-emerald-400 font-bold">{stats?.tokenPrice ? `$${stats.tokenPrice}` : '—'}</span> USDT
                       </p>
                     </div>
                     <div className="relative w-12 h-12 sm:w-14 sm:h-14">
                       <div className="absolute inset-0 rounded-2xl" style={{ background: 'linear-gradient(145deg, rgba(16,185,129,0.25), rgba(16,185,129,0.08))', boxShadow: '0 4px 16px -2px rgba(16,185,129,0.2), inset 0 1px 0 rgba(255,255,255,0.1)' }} />
                       <div className="absolute inset-[1px] rounded-[15px] bg-[#0a130c] flex items-center justify-center">
-                        <Image src="/images/home/logo.png" alt="PHY" width={28} height={28} className="rounded-full drop-shadow-[0_2px_6px_rgba(16,185,129,0.4)] sm:w-8 sm:h-8" />
+                        <Image src="/images/home/logo.png" alt="PHYC" width={28} height={28} className="rounded-full drop-shadow-[0_2px_6px_rgba(16,185,129,0.4)] sm:w-8 sm:h-8" />
                       </div>
                     </div>
                   </div>
@@ -466,8 +466,8 @@ export default function ICOView() {
                         <span className="flex-1 text-xl sm:text-2xl font-bold text-white">{stats?.phyReceive ?? '0'}</span>
                         <div className="flex-shrink-0 flex items-center gap-2 rounded-xl px-3 sm:px-4 py-2 sm:py-2.5"
                           style={{ background: 'linear-gradient(180deg, rgba(16,185,129,0.15) 0%, rgba(16,185,129,0.08) 100%)', border: '1px solid rgba(16,185,129,0.2)', boxShadow: 'inset 0 1px 0 rgba(16,185,129,0.12)' }}>
-                          <Image src="/images/home/logo.png" alt="PHY" width={22} height={22} className="rounded-full" />
-                          <span className="text-sm font-bold text-emerald-400">PHY</span>
+                          <Image src="/images/home/logo.png" alt="PHYC" width={22} height={22} className="rounded-full" />
+                          <span className="text-sm font-bold text-emerald-400">PHYC</span>
                         </div>
                       </div>
                     </div>

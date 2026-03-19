@@ -27,7 +27,7 @@ export const phyService = {
   adminGetUserStakes: (userId: string) => api.get(`/phy/admin/user/${userId}/stakes`).then((r) => r.data),
   adminGetUserRewards: (userId: string) => api.get(`/phy/admin/user/${userId}/rewards`).then((r) => r.data),
   adminGetAllUsersStakes: () => api.get('/phy/admin/users/stakes').then((r) => r.data),
-  // Admin PHY Withdrawals
+  // Admin PHYC Withdrawals
   adminGetPhyPendingWithdrawals: () =>
     api.get('/phy/admin/withdrawals/pending').then((r) => r.data),
   adminGetPhyWithdrawals: (page = 1, limit = 20) =>

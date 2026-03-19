@@ -32,8 +32,8 @@ export default function AdminPHYView() {
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-white">PHY Token System</h1>
-          <p className="text-sm text-gray-400 mt-0.5">Platform-wide PHY token statistics</p>
+          <h1 className="text-2xl font-bold text-white">PHYC Token System</h1>
+          <p className="text-sm text-gray-400 mt-0.5">Platform-wide PHYC token statistics</p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -65,10 +65,10 @@ export default function AdminPHYView() {
           {/* Overview cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
-              { label: 'Total PHY Users',     value: (stats?.totalUsers ?? 0).toLocaleString(),                       icon: <Users size={15} />,      color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
+              { label: 'Total PHYC Users',     value: (stats?.totalUsers ?? 0).toLocaleString(),                       icon: <Users size={15} />,      color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
               { label: 'Total USD Value',      value: `$${(stats?.totalUSDValue ?? 0).toLocaleString()}`,              icon: <DollarSign size={15} />, color: 'text-sky-400',     bg: 'bg-sky-500/10'     },
-              { label: 'Total PHY Balance',    value: (wallet.totalBalance ?? 0).toLocaleString(),                     icon: <Coins size={15} />,      color: 'text-violet-400',  bg: 'bg-violet-500/10'  },
-              { label: 'Total PHY Purchased',  value: (wallet.totalPurchased ?? 0).toLocaleString(),                   icon: <TrendingUp size={15} />, color: 'text-amber-400',   bg: 'bg-amber-500/10'   },
+              { label: 'Total PHYC Balance',    value: (wallet.totalBalance ?? 0).toLocaleString(),                     icon: <Coins size={15} />,      color: 'text-violet-400',  bg: 'bg-violet-500/10'  },
+              { label: 'Total PHYC Purchased',  value: (wallet.totalPurchased ?? 0).toLocaleString(),                   icon: <TrendingUp size={15} />, color: 'text-amber-400',   bg: 'bg-amber-500/10'   },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-surface-card p-4 flex items-center gap-3">
                 <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${s.bg} ${s.color}`}>{s.icon}</div>
@@ -88,14 +88,14 @@ export default function AdminPHYView() {
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {[
-                { label: 'Total Balance',       value: (wallet.totalBalance       ?? 0).toLocaleString() + ' PHY' },
-                { label: 'Total Staked',        value: (wallet.totalStaked        ?? 0).toLocaleString() + ' PHY' },
-                { label: 'Total Rewards',       value: (wallet.totalRewards       ?? 0).toLocaleString() + ' PHY' },
-                { label: 'Total Withdrawn',     value: (wallet.totalWithdrawn     ?? 0).toLocaleString() + ' PHY' },
-                { label: 'Total Purchased',     value: (wallet.totalPurchased     ?? 0).toLocaleString() + ' PHY' },
-                { label: 'Total Staked (ever)', value: (wallet.totalStakedAmount  ?? 0).toLocaleString() + ' PHY' },
-                { label: 'Total Rewards Earned',value: (wallet.totalRewardsEarned ?? 0).toLocaleString() + ' PHY' },
-                { label: 'PHY Users',           value: (wallet.totalUsers         ?? 0).toLocaleString() },
+                { label: 'Total Balance',       value: (wallet.totalBalance       ?? 0).toLocaleString() + ' PHYC' },
+                { label: 'Total Staked',        value: (wallet.totalStaked        ?? 0).toLocaleString() + ' PHYC' },
+                { label: 'Total Rewards',       value: (wallet.totalRewards       ?? 0).toLocaleString() + ' PHYC' },
+                { label: 'Total Withdrawn',     value: (wallet.totalWithdrawn     ?? 0).toLocaleString() + ' PHYC' },
+                { label: 'Total Purchased',     value: (wallet.totalPurchased     ?? 0).toLocaleString() + ' PHYC' },
+                { label: 'Total Staked (ever)', value: (wallet.totalStakedAmount  ?? 0).toLocaleString() + ' PHYC' },
+                { label: 'Total Rewards Earned',value: (wallet.totalRewardsEarned ?? 0).toLocaleString() + ' PHYC' },
+                { label: 'PHYC Users',           value: (wallet.totalUsers         ?? 0).toLocaleString() },
               ].map((item) => (
                 <div key={item.label} className="rounded-xl border border-emerald-500/10 bg-emerald-500/[0.03] p-3">
                   <p className="text-[11px] text-gray-500 mb-1">{item.label}</p>
@@ -113,10 +113,10 @@ export default function AdminPHYView() {
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               {[
-                { label: 'Total Staked',         value: (staking.totalStaked         ?? 0).toLocaleString() + ' PHY', color: 'text-emerald-400' },
+                { label: 'Total Staked',         value: (staking.totalStaked         ?? 0).toLocaleString() + ' PHYC', color: 'text-emerald-400' },
                 { label: 'Active Stakes',         value: (staking.activeStakes        ?? 0).toLocaleString(),          color: 'text-sky-400'     },
                 { label: 'Completed Stakes',      value: (staking.completedStakes     ?? 0).toLocaleString(),          color: 'text-gray-300'    },
-                { label: 'Total Rewards',         value: (staking.totalRewards        ?? 0).toLocaleString() + ' PHY', color: 'text-violet-400'  },
+                { label: 'Total Rewards',         value: (staking.totalRewards        ?? 0).toLocaleString() + ' PHYC', color: 'text-violet-400'  },
                 { label: 'Auto-Restake Enabled',  value: (staking.autoRestakeEnabled  ?? 0).toLocaleString(),          color: 'text-amber-400'   },
               ].map((item) => (
                 <div key={item.label} className="rounded-xl border border-emerald-500/10 bg-emerald-500/[0.03] p-3">
@@ -135,9 +135,9 @@ export default function AdminPHYView() {
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
               {[
-                { label: 'Total Rewards Issued',  value: (rewards.totalRewards   ?? 0).toLocaleString() + ' PHY', color: 'text-emerald-400' },
-                { label: 'Total Restaked',         value: (rewards.totalRestaked  ?? 0).toLocaleString() + ' PHY', color: 'text-sky-400'     },
-                { label: 'Total Withdrawn',        value: (rewards.totalWithdrawn ?? 0).toLocaleString() + ' PHY', color: 'text-violet-400'  },
+                { label: 'Total Rewards Issued',  value: (rewards.totalRewards   ?? 0).toLocaleString() + ' PHYC', color: 'text-emerald-400' },
+                { label: 'Total Restaked',         value: (rewards.totalRestaked  ?? 0).toLocaleString() + ' PHYC', color: 'text-sky-400'     },
+                { label: 'Total Withdrawn',        value: (rewards.totalWithdrawn ?? 0).toLocaleString() + ' PHYC', color: 'text-violet-400'  },
                 { label: 'Reward Distributions',   value: (rewards.rewardCount    ?? 0).toLocaleString(),          color: 'text-gray-300'    },
                 { label: 'Total USD Value',        value: `$${(rewards.totalUSDValue ?? 0).toLocaleString()}`,     color: 'text-amber-400'   },
               ].map((item) => (

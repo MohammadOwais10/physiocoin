@@ -474,7 +474,7 @@ export interface BinaryTeamStats {
   rightTeamInvestment: number;
 }
 
-// ─── PHY Token ────────────────────────────────────────────────────────────────
+// ─── PHYC Token ────────────────────────────────────────────────────────────────
 
 export interface PHYStake {
   id: string;
@@ -529,7 +529,7 @@ export interface PHYBuyFromBalancePayload {
   useFullBalance: boolean;
 }
 
-/** POST /phy/buy-usdt — buy PHY tokens via on-chain USDT transfer */
+/** POST /phy/buy-usdt — buy PHYC tokens via on-chain USDT transfer */
 export interface PHYBuyUSDTPayload {
   txHash: string;
   tokenContract: string;

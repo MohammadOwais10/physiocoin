@@ -154,24 +154,24 @@ export default function WhyPhysio({ id }: { id: string }) {
         <div className="text-center mb-14">
 
           <h2 data-aos="fade-right" className="text-[36px] md:text-[56px] font-[800] mb-4 leading-[1.1] tracking-tight">
-            Trade on the PHY Exchanges
+            Trade on the PHYC Exchanges
            
           </h2>
           <p data-aos="fade-left" className="max-w-2xl mx-auto text-[15px] sm:text-[17px] text-gray-300 mt-5">
-            Get in at ICO price before PHY goes live on the open market. Here&apos;s a preview of the trading experience.
+            Get in at ICO price before PHYC goes live on the open market. Here&apos;s a preview of the trading experience.
           </p>
         </div>
 
         {/* ── Live Market Ticker (real-time) ── */}
         <div data-aos="fade-up" className="mb-6 overflow-hidden rounded-xl border border-white/[0.06] bg-[#0b0f0b]/90 backdrop-blur-md">
           <div className="flex items-center overflow-x-auto scrollbar-hide">
-            {/* PHY static entry */}
+            {/* PHYC static entry */}
             <div className="flex items-center gap-3 px-5 py-3 min-w-fit border-r border-white/[0.06] bg-green-500/[0.04]">
               <div className="w-7 h-7 rounded-full bg-gradient-to-br from-green-400 to-green-700 flex items-center justify-center">
-                <span className="text-[8px] font-extrabold text-white">PHY</span>
+                <span className="text-[8px] font-extrabold text-white">PHYC</span>
               </div>
               <div>
-                <span className="text-white text-xs font-bold">PHY/USDT</span>
+                <span className="text-white text-xs font-bold">PHYC/USDT</span>
                 <span className="text-green-400 text-[10px] font-bold ml-2">$0.0882</span>
               </div>
               <span className="text-green-400 text-[10px] font-bold bg-green-500/10 px-1.5 py-0.5 rounded">+12.45%</span>
@@ -207,11 +207,11 @@ export default function WhyPhysio({ id }: { id: string }) {
             <div className="flex items-center gap-4 overflow-x-auto scrollbar-hide">
               <div className="flex items-center gap-2.5 shrink-0">
                 <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-green-400 to-green-700 flex items-center justify-center shadow-lg shadow-green-500/20">
-                  <span className="text-[10px] font-extrabold text-white tracking-wide">PHY</span>
+                  <span className="text-[10px] font-extrabold text-white tracking-wide">PHYC</span>
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <p className="text-white font-bold text-sm leading-none">PHY / USDT</p>
+                    <p className="text-white font-bold text-sm leading-none">PHYC / USDT</p>
                     <span className="text-[8px] px-1.5 py-0.5 rounded bg-green-500/15 text-green-400 font-bold border border-green-500/20">ICO</span>
                   </div>
                   <p className="text-gray-600 text-[10px] mt-0.5">Physio Coin</p>
@@ -425,7 +425,7 @@ export default function WhyPhysio({ id }: { id: string }) {
 
                 <div className="flex items-center text-[9px] text-gray-600 uppercase tracking-widest mb-1.5 px-0.5 font-medium">
                   <span className="flex-1">Price(USDT)</span>
-                  <span className="flex-1 text-right">Amt(PHY)</span>
+                  <span className="flex-1 text-right">Amt(PHYC)</span>
                   <span className="flex-1 text-right">Total</span>
                 </div>
 
@@ -472,10 +472,10 @@ export default function WhyPhysio({ id }: { id: string }) {
             <div className="flex flex-col sm:flex-row items-center gap-4">
               <div className="flex gap-2.5 w-full sm:w-auto">
                 <button className="flex-1 sm:flex-none px-8 py-2.5 rounded-lg bg-green-500/15 border border-green-500/25 text-green-400 font-bold text-sm cursor-default hover:bg-green-500/20 transition-colors">
-                  Buy PHY
+                  Buy PHYC
                 </button>
                 <button className="flex-1 sm:flex-none px-8 py-2.5 rounded-lg bg-red-500/8 border border-red-500/15 text-red-400/50 font-bold text-sm cursor-default">
-                  Sell PHY
+                  Sell PHYC
                 </button>
               </div>
 
@@ -514,17 +514,17 @@ export default function WhyPhysio({ id }: { id: string }) {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {/* PHY card */}
+            {/* PHYC card */}
             <MagicCard className="p-4 group relative overflow-hidden" gradientSize={140}>
               <div className="absolute top-0 right-0 w-20 h-20 bg-green-500/5 rounded-full blur-2xl" />
               <div className="relative z-10">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-green-700 flex items-center justify-center shadow-md shadow-green-500/20">
-                      <span className="text-[8px] font-extrabold text-white">PHY</span>
+                      <span className="text-[8px] font-extrabold text-white">PHYC</span>
                     </div>
                     <div>
-                      <p className="text-white text-xs font-bold leading-none">PHY/USDT</p>
+                      <p className="text-white text-xs font-bold leading-none">PHYC/USDT</p>
                       <p className="text-gray-600 text-[9px] mt-0.5">Physio Coin</p>
                     </div>
                   </div>

@@ -655,7 +655,7 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
         )}
       </div>
 
-      {/* PHY Staking */}
+      {/* PHYC Staking */}
       {(() => {
         const phyData = (phyStakesRes as { data?: { stakes?: unknown[]; summary?: Record<string, number> } } | undefined)?.data;
         const stakes = (phyData?.stakes ?? []) as Array<Record<string, unknown>>;
@@ -668,7 +668,7 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
           <div className="rounded-card border border-emerald-500/20 bg-surface-card overflow-hidden">
             <div className="flex items-center gap-2 px-5 py-4 border-b border-emerald-500/20">
               <Coins size={15} className="text-emerald-400" />
-              <p className="text-sm font-semibold text-white">PHY Token & Staking</p>
+              <p className="text-sm font-semibold text-white">PHYC Token & Staking</p>
             </div>
             {isLoading ? (
               <div className="flex justify-center py-8"><Loader2 className="animate-spin text-emerald-400" size={22} /></div>
@@ -677,11 +677,11 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
                 {/* Summary stats */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                   {[
-                    { label: 'Total Staked',     value: `${Number(summary.totalStaked ?? 0).toLocaleString()} PHY` },
-                    { label: 'Total Rewards',    value: `${Number(summary.totalRewards ?? rewardSummary.totalRewards ?? 0).toLocaleString()} PHY` },
+                    { label: 'Total Staked',     value: `${Number(summary.totalStaked ?? 0).toLocaleString()} PHYC` },
+                    { label: 'Total Rewards',    value: `${Number(summary.totalRewards ?? rewardSummary.totalRewards ?? 0).toLocaleString()} PHYC` },
                     { label: 'Active Stakes',    value: String(summary.activeStakes ?? 0) },
-                    { label: 'Unclaimed',        value: `${Number(rewardSummary.unclaimedRewards ?? 0).toLocaleString()} PHY` },
-                    { label: 'Claimed Rewards',  value: `${Number(rewardSummary.claimedRewards ?? 0).toLocaleString()} PHY` },
+                    { label: 'Unclaimed',        value: `${Number(rewardSummary.unclaimedRewards ?? 0).toLocaleString()} PHYC` },
+                    { label: 'Claimed Rewards',  value: `${Number(rewardSummary.claimedRewards ?? 0).toLocaleString()} PHYC` },
                   ].map((s) => (
                     <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.04] p-3">
                       <p className="text-[10px] text-gray-500 uppercase tracking-wide mb-1">{s.label}</p>
@@ -712,10 +712,10 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
                         <tbody className="divide-y divide-emerald-500/10">
                           {stakes.map((s, i) => (
                             <tr key={String(s.id ?? i)} className="hover:bg-emerald-500/[0.03]">
-                              <td className="px-4 py-2.5 text-lefft text-xs font-semibold text-white">{Number(s.amount ?? 0).toLocaleString()} PHY</td>
+                              <td className="px-4 py-2.5 text-lefft text-xs font-semibold text-white">{Number(s.amount ?? 0).toLocaleString()} PHYC</td>
                               <td className="px-4 py-2.5 text-center text-xs text-gray-400">{String(s.duration ?? '—')}d</td>
                               <td className="px-4 py-2.5 text-center text-xs text-emerald-400">{String(s.apy ?? '—')}%</td>
-                              <td className="px-4 py-2.5 text-right text-xs text-emerald-400">{Number(s.earnedRewards ?? 0).toLocaleString()} PHY</td>
+                              <td className="px-4 py-2.5 text-right text-xs text-emerald-400">{Number(s.earnedRewards ?? 0).toLocaleString()} PHYC</td>
                               <td className="px-4 py-2.5 text-center">
                                 <span className={`inline-flex items-center gap-1 text-[10px] rounded-full px-2 py-0.5 font-medium capitalize ${
                                   s.status === 'active' ? 'bg-emerald-500/10 text-emerald-400' :
@@ -753,12 +753,12 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
                             }`}>{String(r.status ?? '—')}</span>
                             {!!r.stakingInfo && (
                               <span className="text-[10px] text-gray-500">
-                                from {Number(((r.stakingInfo as Record<string, number>).amount) ?? 0).toLocaleString()} PHY stake
+                                from {Number(((r.stakingInfo as Record<string, number>).amount) ?? 0).toLocaleString()} PHYC stake
                               </span>
                             )}
                           </div>
                           <div className="text-right">
-                            <p className="text-xs font-semibold text-emerald-300">+{Number(r.amount ?? 0).toLocaleString()} PHY</p>
+                            <p className="text-xs font-semibold text-emerald-300">+{Number(r.amount ?? 0).toLocaleString()} PHYC</p>
                             <p className="text-[10px] text-gray-500">{r.createdAt ? format(new Date(String(r.createdAt)), 'MMM d, yyyy') : '—'}</p>
                           </div>
                         </div>
@@ -768,7 +768,7 @@ export default function AdminUserDetailView({ userId }: { userId: string }) {
                 )}
 
                 {stakes.length === 0 && rewards.length === 0 && (
-                  <p className="text-center text-gray-500 text-sm py-4">No PHY staking activity yet.</p>
+                  <p className="text-center text-gray-500 text-sm py-4">No PHYC staking activity yet.</p>
                 )}
               </div>
             )}

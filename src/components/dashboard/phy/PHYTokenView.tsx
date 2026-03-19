@@ -172,7 +172,7 @@ export default function PHYTokenView() {
   const buyUSDTMutation = useMutation({
     mutationFn: phyService.buyUSDT,
     onSuccess: () => {
-      toast.success('PHY tokens purchased with USDT!');
+      toast.success('PHYC tokens purchased with USDT!');
       setUsdtInputAmount('');
       resetWrite();
       qc.invalidateQueries({ queryKey: ['phy'] });
@@ -246,7 +246,7 @@ export default function PHYTokenView() {
     : isConfirming
     ? 'Confirming on-chain…'
     : buyUSDTMutation.isPending
-    ? 'Crediting PHY tokens…'
+    ? 'Crediting PHYC tokens…'
     : null;
 
   return (
@@ -258,8 +258,8 @@ export default function PHYTokenView() {
               <Coins size={24} className="text-white" />
             </div>
             <div>
-              <h2 className="text-3xl font-bold text-white">PHY Token</h2>
-              <p className="text-sm text-gray-400">Manage your PHY token portfolio, staking and rewards</p>
+              <h2 className="text-3xl font-bold text-white">PHYC Token</h2>
+              <p className="text-sm text-gray-400">Manage your PHYC token portfolio, staking and rewards</p>
             </div>
           </div>
         </div>
@@ -277,8 +277,8 @@ export default function PHYTokenView() {
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {[
-                { label: 'Token Name', value: tokenInfo.name || 'PHY Token' },
-                { label: 'Symbol', value: tokenInfo.symbol || 'PHY' },
+                { label: 'Token Name', value: tokenInfo.name || 'PHYC Token' },
+                { label: 'Symbol', value: tokenInfo.symbol || 'PHYC' },
                 { label: 'Current Price', value: `$${tokenInfo.price || tokenInfo.priceUSD || '0.00'}` },
                 { label: 'Market Cap', value: `$${(tokenInfo.marketCap ?? 0).toLocaleString()}` },
                 { label: 'Circulating Supply', value: (Number(tokenInfo.circulatingSupply) ?? 0).toLocaleString() },
@@ -361,7 +361,7 @@ export default function PHYTokenView() {
             ) : portfolio ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {[
-                  { label: 'Total PHY', value: (portfolio.totalValue ?? 0).toLocaleString(), icon: <Coins size={16} />, accent: 'emerald' },
+                  { label: 'Total PHYC', value: (portfolio.totalValue ?? 0).toLocaleString(), icon: <Coins size={16} />, accent: 'emerald' },
                   { label: 'Staked', value: (portfolio.stakedBalance ?? 0).toLocaleString(), icon: <Lock size={16} />, accent: 'emerald' },
                   { label: 'Available', value: (portfolio.balance ?? 0).toLocaleString(), icon: <Unlock size={16} />, accent: 'emerald' },
                   { label: 'Total Value (USD)', value: `$${(portfolio.usdValue ?? 0).toLocaleString()}`, icon: <TrendingUp size={16} />, accent: 'emerald' },
@@ -380,7 +380,7 @@ export default function PHYTokenView() {
                 ))}
               </div>
             ) : (
-              <div className="text-center text-gray-500 py-12">No portfolio data. Purchase PHY tokens to get started.</div>
+              <div className="text-center text-gray-500 py-12">No portfolio data. Purchase PHYC tokens to get started.</div>
             )}
           </div>
         </div>
@@ -398,9 +398,9 @@ export default function PHYTokenView() {
                   <div className="p-2 rounded-xl bg-emerald-500/20">
                     <DollarSign size={18} className="text-emerald-400" />
                   </div>
-                  <h3 className="text-lg font-semibold text-white">Buy PHY Tokens</h3>
+                  <h3 className="text-lg font-semibold text-white">Buy PHYC Tokens</h3>
                 </div>
-                <p className="text-sm text-gray-400 mb-4">Purchase PHY tokens using your wallet balance</p>
+                <p className="text-sm text-gray-400 mb-4">Purchase PHYC tokens using your wallet balance</p>
                 <form onSubmit={buyTokensForm.handleSubmit((d) => buyTokensMutation.mutate(d))} className="space-y-4">
                   <div>
                     <label className="text-sm font-medium text-gray-300 mb-1.5 block">Amount (USD)</label>
@@ -446,7 +446,7 @@ export default function PHYTokenView() {
                   <h3 className="text-lg font-semibold text-white">Buy with USDT</h3>
                 </div>
                 <p className="text-sm text-gray-400 mb-4">
-                  Send USDT on BSC to receive PHY tokens at the current price.
+                  Send USDT on BSC to receive PHYC tokens at the current price.
                 </p>
                 <div className="space-y-4">
                   <div>
@@ -466,7 +466,7 @@ export default function PHYTokenView() {
                     </div>
                     {tokenInfo?.price && usdtInputAmount && parseFloat(usdtInputAmount) > 0 && (
                   <p className="mt-1 text-xs text-emerald-400">
-                        ≈ {(parseFloat(usdtInputAmount) / tokenInfo.price).toLocaleString()} PHY
+                        ≈ {(parseFloat(usdtInputAmount) / tokenInfo.price).toLocaleString()} PHYC
                       </p>
                     )}
                   </div>
@@ -500,7 +500,7 @@ export default function PHYTokenView() {
                   )}
                   {isConfirmed && !buyUSDTMutation.isPending && (
                     <div className="flex items-center gap-2 text-sm text-emerald-400">
-                      <CheckCircle2 size={14} />Transaction confirmed! PHY tokens are being credited…
+                      <CheckCircle2 size={14} />Transaction confirmed! PHYC tokens are being credited…
                     </div>
                   )}
                   {!isConnected ? (
@@ -517,11 +517,11 @@ export default function PHYTokenView() {
                   className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-700 py-2.5 text-sm font-semibold text-white disabled:opacity-50 hover:opacity-90 transition"
                     >
                       {isUSDTProcessing ? <Loader2 size={14} className="animate-spin" /> : <Coins size={14} />}
-                      {isUSDTProcessing ? 'Processing…' : 'Send USDT & Get PHY'}
+                      {isUSDTProcessing ? 'Processing…' : 'Send USDT & Get PHYC'}
                     </button>
                   )}
                   <p className="text-center text-xs text-gray-500">
-                    PHY tokens are credited automatically after on-chain confirmation.
+                    PHYC tokens are credited automatically after on-chain confirmation.
                   </p>
                 </div>
               </div>
@@ -546,7 +546,7 @@ export default function PHYTokenView() {
                   <table className="w-full text-sm min-w-[500px]">
                     <thead className="border-b border-emerald-500/20 text-gray-400 text-xs uppercase">
                       <tr>
-                        <th className="px-4 py-3 text-left">PHY Amount</th>
+                        <th className="px-4 py-3 text-left">PHYC Amount</th>
                         <th className="px-4 py-3 text-right">USD Value</th>
                         <th className="px-4 py-3 text-center">Lock Period</th>
                         <th className="px-4 py-3 text-center">Status</th>
@@ -557,7 +557,7 @@ export default function PHYTokenView() {
                       {stakes.map((s) => (
                         <tr key={s.id} className="hover:bg-white/5 transition-colors">
                           <td className="px-4 py-3 font-semibold text-emerald-400">
-                            {(s.amount ?? 0).toLocaleString()} PHY
+                            {(s.amount ?? 0).toLocaleString()} PHYC
                           </td>
                           <td className="px-4 py-3 text-right text-white">
                             ${(s.usdValue ?? 0).toLocaleString()}
@@ -598,12 +598,12 @@ export default function PHYTokenView() {
                 <div className="p-2 rounded-xl bg-emerald-500/20">
                   <Lock size={18} className="text-emerald-400" />
                 </div>
-                <h3 className="text-lg font-semibold text-white">Stake PHY Tokens</h3>
+                <h3 className="text-lg font-semibold text-white">Stake PHYC Tokens</h3>
               </div>
-              <p className="text-sm text-gray-400 mb-4">Lock PHY for 60 months to earn 3.3% every 2 months</p>
+              <p className="text-sm text-gray-400 mb-4">Lock PHYC for 60 months to earn 3.3% every 2 months</p>
               <form onSubmit={stakeForm.handleSubmit((d) => stakeMutation.mutate(d))} className="space-y-4">
                 <div>
-                  <label className="text-sm font-medium text-gray-300 mb-1.5 block">Amount (PHY)</label>
+                  <label className="text-sm font-medium text-gray-300 mb-1.5 block">Amount (PHYC)</label>
                   <input
                     {...stakeForm.register('amount', { valueAsNumber: true })}
                     type="number"
@@ -646,10 +646,10 @@ export default function PHYTokenView() {
                   <div key={s.id} className="rounded-xl border border-emerald-500/20 bg-surface-card p-4">
                       <div className="flex items-start justify-between gap-3 flex-wrap">
                         <div>
-                          <p className="font-semibold text-white">{(s.amount ?? 0).toLocaleString()} PHY staked</p>
+                          <p className="font-semibold text-white">{(s.amount ?? 0).toLocaleString()} PHYC staked</p>
                           <p className="text-xs text-gray-400 mt-0.5">Reward: {s.apy ?? s.rewardRate}% every 2 months · {s.duration ?? s.lockPeriod}mo lock</p>
                           <p className="text-xs text-gray-400">Unlocks: {s.unlockDate ? format(new Date(s.unlockDate), 'MMM d, yyyy') : s.endDate ? format(new Date(s.endDate), 'MMM d, yyyy') : '—'}</p>
-                          <p className="text-xs text-emerald-400 mt-1">Earned: {(s.earnedRewards ?? s.totalRewards ?? 0).toLocaleString()} PHY</p>
+                          <p className="text-xs text-emerald-400 mt-1">Earned: {(s.earnedRewards ?? s.totalRewards ?? 0).toLocaleString()} PHYC</p>
                           {(s.isUnlocked || s.status === 'unlocked') && <p className="text-xs text-yellow-400 mt-0.5">Ready to unlock</p>}
                         </div>
                         <div className="flex gap-2 flex-wrap">
@@ -707,7 +707,7 @@ export default function PHYTokenView() {
                   <tbody className="divide-y divide-emerald-500/10">
                     {rewards.map((r) => (
                       <tr key={r.id} className="hover:bg-white/5">
-                        <td className="px-4 py-3 font-semibold text-emerald-400">{(r.rewardAmount ?? 0).toLocaleString()} PHY</td>
+                        <td className="px-4 py-3 font-semibold text-emerald-400">{(r.rewardAmount ?? 0).toLocaleString()} PHYC</td>
                         <td className="px-4 py-3 capitalize text-gray-300">
                           {r.restaked ? 'Restaked' : r.withdrawn ? 'Withdrawn' : 'Unclaimed'}
                         </td>
@@ -730,11 +730,11 @@ export default function PHYTokenView() {
               <div className="p-2 rounded-xl bg-emerald-500/20">
                 <Wallet size={18} className="text-emerald-400" />
               </div>
-              <h3 className="text-lg font-semibold text-white">Withdraw PHY Tokens</h3>
+              <h3 className="text-lg font-semibold text-white">Withdraw PHYC Tokens</h3>
             </div>
             <form onSubmit={withdrawForm.handleSubmit((d) => withdrawMutation.mutate(d))} className="space-y-4">
               <div>
-                <label className="text-sm font-medium text-gray-300 mb-1.5 block">Amount (PHY)</label>
+                <label className="text-sm font-medium text-gray-300 mb-1.5 block">Amount (PHYC)</label>
                 <input
                   {...withdrawForm.register('amount', { valueAsNumber: true })}
                   type="number" step="0.01" placeholder="0.00"

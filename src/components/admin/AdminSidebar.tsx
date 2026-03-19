@@ -32,10 +32,10 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    label: 'PHY Token',
+    label: 'PHYC Token',
     items: [
-      { label: 'PHY Stats',       href: '/admin/phy',              icon: Coins           },
-      { label: 'PHY Withdrawals', href: '/admin/phy-withdrawals',  icon: ArrowDownToLine },
+      { label: 'PHYC Stats',       href: '/admin/phy',              icon: Coins           },
+      { label: 'PHYC Withdrawals', href: '/admin/phy-withdrawals',  icon: ArrowDownToLine },
     ],
   },
   {
