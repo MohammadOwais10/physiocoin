@@ -23,7 +23,7 @@ export const wagmiAdapter = new WagmiAdapter({
   networks,
   transports: {
     [bsc.id]:        http(process.env.NEXT_PUBLIC_BSC_RPC_URL),
-    [bscTestnet.id]: http(),
+    [bscTestnet.id]: http(process.env.NEXT_PUBLIC_BSC_RPC_URL)
   },
 });
 
