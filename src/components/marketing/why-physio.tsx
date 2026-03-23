@@ -66,7 +66,7 @@ const orderBook = {
     { price: "0.0886", amount: "15,670", total: "1,388.36" },
     { price: "0.0884", amount: "31,200", total: "2,758.08" },
     { price: "0.0883", amount: "19,800", total: "1,748.34" },
-    { price: "0.0882", amount: "42,100", total: "3,713.22" },
+    { price: "0.022", amount: "42,100", total: "3,713.22" },
   ],
   bids: [
     { price: "0.0880", amount: "18,900", total: "1,663.20" },
@@ -172,7 +172,7 @@ export default function WhyPhysio({ id }: { id: string }) {
               </div>
               <div>
                 <span className="text-white text-xs font-bold">PHYC/USDT</span>
-                <span className="text-green-400 text-[10px] font-bold ml-2">$0.0882</span>
+                <span className="text-green-400 text-[10px] font-bold ml-2">$0.022</span>
               </div>
               <span className="text-green-400 text-[10px] font-bold bg-green-500/10 px-1.5 py-0.5 rounded">+12.45%</span>
               <Flame size={11} className="text-orange-400" />
@@ -220,7 +220,7 @@ export default function WhyPhysio({ id }: { id: string }) {
 
               <div className="hidden md:flex items-center gap-0 ml-2 shrink-0">
                 {[
-                  { label: "Price", value: "$0.0882", color: "text-green-400" },
+                  { label: "Price", value: "$0.022", color: "text-green-400" },
                   { label: "24h Change", value: "+12.45%", color: "text-green-400" },
                   { label: "24h High", value: "$0.0910", color: "text-white" },
                   { label: "24h Low", value: "$0.0785", color: "text-white" },
@@ -372,13 +372,13 @@ export default function WhyPhysio({ id }: { id: string }) {
                   {/* Current price dashed line */}
                   <line x1="40" y1="12" x2="600" y2="12" stroke="#22c55e" strokeWidth="1" strokeDasharray="6 4" opacity="0.4" />
                   <rect x="600" y="4" width="40" height="16" rx="3" fill="#22c55e" />
-                  <text x="620" y="15" textAnchor="middle" fill="#000" fontSize="8" fontWeight="bold" fontFamily="monospace">0.0882</text>
+                  <text x="620" y="15" textAnchor="middle" fill="#000" fontSize="8" fontWeight="bold" fontFamily="monospace">0.022</text>
                 </svg>
 
                 {/* Price overlay */}
                 <div className="absolute top-6 left-6 md:top-8 md:left-8">
                   <p className="text-[32px] md:text-[40px] font-extrabold text-white leading-none tracking-tight">
-                    $0.0882
+                    $0.022
                   </p>
                   <div className="flex items-center gap-2.5 mt-1.5">
                     <span className="inline-flex items-center gap-1 text-green-400 text-sm font-bold bg-green-500/10 px-2 py-0.5 rounded-md">
@@ -444,10 +444,10 @@ export default function WhyPhysio({ id }: { id: string }) {
                 {/* Spread */}
                 <div className="flex items-center justify-between py-2.5 my-1.5 border-y border-white/[0.05]">
                   <div className="flex items-center gap-2">
-                    <span className="text-green-400 font-bold text-[18px] font-mono leading-none">0.0882</span>
+                    <span className="text-green-400 font-bold text-[18px] font-mono leading-none">0.022</span>
                     <TrendingUp size={13} className="text-green-500" />
                   </div>
-                  <span className="text-gray-600 text-[10px] font-mono">≈ $0.0882</span>
+                  <span className="text-gray-600 text-[10px] font-mono">≈ $0.022</span>
                 </div>
 
                 {/* Bids */}
@@ -530,7 +530,7 @@ export default function WhyPhysio({ id }: { id: string }) {
                   </div>
                   <span className="text-[8px] font-bold bg-orange-500/15 text-orange-400 border border-orange-500/20 px-1.5 py-0.5 rounded">HOT</span>
                 </div>
-                <p className="text-white font-bold text-lg">$0.0882</p>
+                <p className="text-white font-bold text-lg">$0.022</p>
                 <div className="flex items-center justify-between mt-1.5">
                   <span className="text-green-400 text-xs font-bold flex items-center gap-0.5">
                     <TrendingUp size={11} />

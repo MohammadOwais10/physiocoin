@@ -16,7 +16,7 @@ const specs = [
   { label: "Supply",     value: "710,000,000"         },
   { label: "Standard",   value: "BEP-20"             },
   { label: "Network",    value: "Binance Smart Chain" },
-  { label: "Price",      value: "$0.17 USD"           },
+  { label: "Price",      value: "$0.022 USD"           },
 ];
 
 export default function TokenomicsPage({ id }: { id: string }) {

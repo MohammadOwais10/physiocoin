@@ -474,6 +474,56 @@ export interface BinaryTeamStats {
   rightTeamInvestment: number;
 }
 
+/** Direct referral with position info for GET /api/binary/direct-referrals */
+export interface DirectReferralWithPosition {
+  id: string;
+  name: string;
+  email: string;
+  currentPosition: 'left' | 'right';
+  parentId: string;
+  isDirectChild: boolean;
+  investmentAmount: number;
+}
+
+/** Current placement info for GET /api/binary/direct-referrals */
+export interface CurrentPlacement {
+  left?: {
+    id: string;
+    name: string;
+  };
+  right?: {
+    id: string;
+    name: string;
+  };
+}
+
+/** Response from GET /api/binary/direct-referrals */
+export interface GetDirectReferralsResponse {
+  success: boolean;
+  data: {
+    referrals: DirectReferralWithPosition[];
+    currentPlacement: CurrentPlacement;
+  };
+}
+
+/** Request payload for PUT /api/binary/update-placement */
+export interface UpdatePlacementPayload {
+  referralId: string;
+  position: 'left' | 'right';
+}
+
+/** Response from PUT /api/binary/update-placement */
+export interface UpdatePlacementResponse {
+  success: boolean;
+  message: string;
+  data: {
+    referralId: string;
+    oldPosition: 'left' | 'right';
+    newPosition: 'left' | 'right';
+    parentId: string;
+  };
+}
+
 // ─── PHYC Token ────────────────────────────────────────────────────────────────
 
 export interface PHYStake {

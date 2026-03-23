@@ -289,10 +289,10 @@ export default function ICOView() {
             </div>
 
             {/* ── STAT CARDS ────────────────────────────────────────────── */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {[
                 { label: 'Price',        val: stats?.tokenPrice ? `$${stats.tokenPrice}` : '—', icon: <TrendingUp size={16} />, accent: true },
-                { label: 'Total Supply', val: stats ? fmt(stats.totalSupply) : '—',              icon: <Globe size={16} /> },
+                { label: 'Listing Price', val: '$0.07', icon: <ArrowRight size={16} />, accent: false },
                 { label: 'Min Purchase', val: stats?.minBuyUsd ? `$${stats.minBuyUsd}` : '—',   icon: <Shield size={16} /> },
               ].map((m) => (
                 <div key={m.label}

@@ -1,4 +1,9 @@
 import { api } from '@/lib/api';
+import type {
+  GetDirectReferralsResponse,
+  UpdatePlacementPayload,
+  UpdatePlacementResponse,
+} from '@/types/backend';
 
 export const binaryService = {
   getTree: () => api.get('/binary/tree').then((r) => r.data),
@@ -10,4 +15,11 @@ export const binaryService = {
     api.get('/binary/team-members', { params: { page, limit } }).then((r) => r.data),
   getTreeStats: () => api.get('/binary/tree-stats').then((r) => r.data),
   getDashboard: () => api.get('/binary/dashboard').then((r) => r.data),
+  
+  // New binary tree management APIs
+  getDirectReferralsWithPositions: (): Promise<GetDirectReferralsResponse> =>
+    api.get('/binary/direct-referrals').then((r) => r.data),
+  
+  updateReferralPlacement: (payload: UpdatePlacementPayload): Promise<UpdatePlacementResponse> =>
+    api.put('/binary/update-placement', payload).then((r) => r.data),
 };

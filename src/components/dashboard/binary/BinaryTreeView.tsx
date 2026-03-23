@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Loader2, Users, GitBranch, TrendingUp, ChevronDown,
-  BarChart3, Layers, ArrowLeftRight, CheckCircle2, XCircle,
+  BarChart3, Layers, ArrowLeftRight, CheckCircle2, XCircle, Settings,
 } from 'lucide-react';
 import { cn } from '@/lib';
 import { mlmService } from '@/services/mlm.service';
 import { useAuth } from '@/context/AuthContext';
+import { ReferralPositionManager } from './ReferralPositionManager';
 import type { DirectPair, DirectPairUser, CurrentMonthPairs } from '@/types/backend';
 
 // ── Design tokens per depth ────────────────────────────────────────────────────
@@ -40,6 +41,7 @@ interface MLMTreeNode {
   investmentAmount?: number;
   isEmailVerified?: boolean;
   joinedDate?: string;
+  position?: string;
   children?: MLMTreeNode[];
 }
 
@@ -123,6 +125,22 @@ function TreeNode({ node, depth = 0 }: { node: MLMTreeNode; depth?: number }) {
 
         {node.investmentAmount != null && node.investmentAmount > 0 && (
           <p className="mt-0.5 text-[10px] text-white/30 font-mono">${node.investmentAmount.toLocaleString()}</p>
+        )}
+
+        {node.position && (
+          <div className="mt-2 flex items-center justify-center">
+            <div className={cn(
+              'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 border text-[10px] font-semibold',
+              `bg-gradient-to-r from-${c.accent.replace('bg-', '')}/30 to-${c.accent.replace('bg-', '')}/10 text-white/90 border-white/20`
+            )}>
+              <span className="text-lg">
+                {node.position === 'root' ? '👑' : node.position === 'left' ? '' : ''}
+              </span>
+              <span className="uppercase tracking-wide">
+                {node.position === 'root' ? 'Root' : node.position === 'left' ? 'Left' : 'Right'}
+              </span>
+            </div>
+          </div>
         )}
 
         {hasChildren && (
@@ -369,7 +387,7 @@ function PairsView({ data }: { data: PairsData }) {
 // ── Main View ─────────────────────────────────────────────────────────────────
 export default function BinaryTreeView() {
   const { isAuthenticated } = useAuth();
-  const [tab, setTab] = useState<'tree' | 'levels' | 'pairs'>('tree');
+  const [tab, setTab] = useState<'tree' | 'levels' | 'pairs' | 'positions'>('tree');
 
   const { data: treeRes, isLoading: treeLoading } = useQuery({
     queryKey: ['mlm', 'tree'],
@@ -413,12 +431,13 @@ export default function BinaryTreeView() {
     }
   }
 
-  const isLoading = tab === 'tree' ? treeLoading : tab === 'levels' ? levelsLoading : pairsLoading;
+  const isLoading = tab === 'tree' ? treeLoading : tab === 'levels' ? levelsLoading : tab === 'positions' ? false : pairsLoading;
 
   const TABS = [
-    { key: 'tree' as const,   label: 'Referral Tree', icon: <GitBranch size={13} /> },
-    { key: 'levels' as const, label: 'Levels',        icon: <Layers size={13} /> },
-    { key: 'pairs' as const,  label: 'Pairs',         icon: <BarChart3 size={13} /> },
+    { key: 'tree' as const,     label: 'Referral Tree', icon: <GitBranch size={13} /> },
+    { key: 'levels' as const,   label: 'Levels',        icon: <Layers size={13} /> },
+    { key: 'pairs' as const,    label: 'Pairs',         icon: <BarChart3 size={13} /> },
+    { key: 'positions' as const, label: 'Manage Positions', icon: <Settings size={13} /> },
   ];
 
   return (
@@ -487,6 +506,8 @@ export default function BinaryTreeView() {
             No level data available.
           </div>
         )
+      ) : tab === 'positions' ? (
+        <ReferralPositionManager />
       ) : pairsError ? (
         <div className="text-center text-red-500 py-12 rounded-xl border border-red-500/20 bg-red-500/[0.02]">
           <p className="text-sm font-medium">Error loading pairs data</p>
