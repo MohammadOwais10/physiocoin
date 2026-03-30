@@ -61,11 +61,11 @@ export const menuItems = [
       icon: GitBranch,
       href: "/dashboard/tree",
     },
-    {
-      name: "PHYC Token",
-      icon: Wallet,
-      href: "/dashboard/phy",
-    },
+    // {
+    //   name: "PHYC Token",
+    //   icon: Wallet,
+    //   href: "/dashboard/phy",
+    // },
     {
       name: "Withdraw",
       icon: ArrowDownToLine,

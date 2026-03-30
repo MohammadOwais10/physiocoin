@@ -41,13 +41,13 @@ const NAV_SECTIONS = [
       { label: 'Transactions', href: '/admin/transactions', icon: Receipt         },
     ],
   },
-  {
-    label: 'PHYC Token',
-    items: [
-      { label: 'PHYC Stats',       href: '/admin/phy',              icon: Coins           },
-      { label: 'PHYC Withdrawals', href: '/admin/phy-withdrawals',  icon: ArrowDownToLine },
-    ],
-  },
+  // {
+  //   label: 'PHYC Token',
+  //   items: [
+  //     { label: 'PHYC Stats',       href: '/admin/phy',              icon: Coins           },
+  //     { label: 'PHYC Withdrawals', href: '/admin/phy-withdrawals',  icon: ArrowDownToLine },
+  //   ],
+  // },
   {
     label: 'System',
     items: [
