@@ -70,6 +70,7 @@ export default function StakingPage() {
       setLoading(true);
       setError(null);
       const summaryData = await stakingService.getSummary();
+      console.log("summaryData",summaryData)
       setSummary(summaryData);
       setStakes(summaryData.data.stakes);
     } catch (error: any) {
@@ -79,74 +80,7 @@ export default function StakingPage() {
       if (error.response?.status === 404) {
         setError("Backend staking APIs are not implemented yet. Showing demo data for preview.");
         
-        // Set mock data for demonstration
-        const mockSummary = {
-          success: true,
-          data: {
-            totalInvested: 1500,
-            totalROI: 210,
-            totalWithdrawn: 0,
-            activeStakes: 2,
-            totalAvailable: 1710,
-            netProfit: 210,
-            activeStakesCount: 2,
-            totalStakesCount: 2,
-            stakes: [
-              {
-                id: "demo-1",
-                amount: 1000,
-                startDate: "2024-01-15T06:43:02.506Z",
-                endDate: "2025-01-15T06:43:02.506Z",
-                totalReturn: 1150,
-                withdrawnAmount: 0,
-                isActive: true,
-                packageType: "STARTER",
-                transactionHash: "0x8f82b11c1353548d5e95e03ca06d4465650e69d1208633ddf9aafd9b63daa80e",
-                roiAccrued: 150,
-                elapsedMonths: 3,
-                remainingDays: 274,
-                totalPotentialROI: 150,
-                availableForWithdrawal: 0,
-                withdrawalPercentage: 0,
-                createdAt: "2024-01-15T06:43:02.507Z",
-                // Legacy fields for compatibility
-                lockPeriod: 12,
-                apy: 15,
-                status: 'active' as const,
-                totalROI: 150,
-                withdrawalStage: 'locked' as const,
-                unlockDate: "2025-01-15T06:43:02.506Z",
-              },
-              {
-                id: "demo-2",
-                amount: 500,
-                startDate: "2023-12-01T06:43:02.506Z",
-                endDate: "2024-06-01T06:43:02.506Z",
-                totalReturn: 560,
-                withdrawnAmount: 0,
-                isActive: true,
-                packageType: "PROFESSIONAL",
-                transactionHash: "0x8f82b11c1353548d5e95e03ca06d4465650e69d1208633ddf9aafd9b63daa80e",
-                roiAccrued: 60,
-                elapsedMonths: 4,
-                remainingDays: 61,
-                totalPotentialROI: 60,
-                availableForWithdrawal: 280,
-                withdrawalPercentage: 50,
-                createdAt: "2023-12-01T06:43:02.507Z",
-                // Legacy fields for compatibility
-                lockPeriod: 6,
-                apy: 12,
-                status: 'active' as const,
-                totalROI: 60,
-                withdrawalStage: 'partial_unlocked' as const,
-                unlockDate: "2024-06-01T06:43:02.506Z",
-              }
-            ]
-          }
-        };
-        setSummary(mockSummary);
-        setStakes(mockSummary.data.stakes);
+      
       } else {
         setError(error.response?.data?.error?.message || "Failed to load staking data");
         
@@ -277,7 +211,10 @@ export default function StakingPage() {
       await loadStakingData();
       
       // Show success message
-      alert(`Withdrawal request submitted successfully! Request ID: ${response.data.id}`);
+      const phyTokens = response.data.phyConversion 
+        ? ` You will receive ${response.data.phyConversion.phyTokens} PHYC tokens.`
+        : '';
+      alert(`Withdrawal request submitted successfully! Request ID: ${response.data.id}.${phyTokens}`);
       
       // Clear selected stake and withdrawal data
       setSelectedStake(null);
@@ -354,7 +291,10 @@ export default function StakingPage() {
       await loadStakingData();
       
       // Show success message
-      alert(`Withdrawal request submitted successfully! Request ID: ${response.data.id}`);
+      const phyTokens = response.data.phyConversion 
+        ? ` You will receive ${response.data.phyConversion.phyTokens} PHYC tokens.`
+        : '';
+      alert(`Withdrawal request submitted successfully! Request ID: ${response.data.id}.${phyTokens}`);
       
     } catch (error: any) {
       console.error("Failed to create withdrawal request:", error);
@@ -432,7 +372,32 @@ export default function StakingPage() {
 
   return (
     <div className="min-h-screen bg-surface-card p-4 md:p-6">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Token Information - Top Section */}
+        <div className="relative">
+          <div className="relative bg-surface-card border border-emerald-500/20 rounded-2xl p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="p-2 rounded-xl bg-emerald-500/20">
+                <TrendingUp size={16} className="text-emerald-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-white">Token Information</h3>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                { label: 'Token Name', value: 'Physio' },
+                { label: 'Symbol', value: 'PHYC' },
+                { label: 'Current Price', value: '$0.022' },
+                { label: 'Total Supply', value: '710 M' },
+              ].map((s) => (
+                <div key={s.label} className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-4">
+                  <p className="text-xs text-gray-400 mb-1">{s.label}</p>
+                  <p className="text-lg font-bold text-white">{s.value}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-3">
@@ -440,11 +405,6 @@ export default function StakingPage() {
               <Shield className="w-5 h-5" />
             </div>
             <h1 className="text-2xl md:text-3xl font-bold text-white">Staking</h1>
-            {error && error.includes("demo data") && (
-              <span className="px-3 py-1 bg-yellow-500/10 border border-yellow-500/30 rounded-full text-xs text-yellow-400">
-                Demo Mode
-              </span>
-            )}
           </div>
           <button
             onClick={handleUpdateROI}
@@ -477,7 +437,7 @@ export default function StakingPage() {
 
         {/* Summary Cards */}
         {summary && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
             <GlassStat
               title="Total Invested"
               value={formatCurrency(summary.data.totalInvested)}
@@ -491,6 +451,12 @@ export default function StakingPage() {
               accent="green"
             />
             <GlassStat
+              title="Net Profit"
+              value={formatCurrency(summary.data.netProfit)}
+              icon={<TrendingUp className="w-4 h-4" />}
+              accent="green"
+            />
+            <GlassStat
               title="Available"
               value={formatCurrency(summary.data.totalAvailable)}
               icon={<ArrowUpRight className="w-4 h-4" />}
@@ -499,7 +465,6 @@ export default function StakingPage() {
             <GlassStat
               title="Active Stakes"
               value={summary.data.activeStakesCount.toString()}
-              sub={`${summary.data.totalStakesCount} total`}
               icon={<Shield className="w-4 h-4" />}
               accent="green"
             />
@@ -581,7 +546,7 @@ export default function StakingPage() {
                                   {getWithdrawalStage(stake).replace('_', ' ')}
                                 </span>
                               </div>
-                              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                              <div className="grid grid-cols-2 md:grid-cols-5 gap-4 text-sm">
                                 <div>
                                   <span className="text-gray-400">Amount:</span>
                                   <p className="text-white font-medium">{formatCurrency(stake.amount)}</p>
@@ -593,6 +558,16 @@ export default function StakingPage() {
                                 <div>
                                   <span className="text-gray-400">ROI:</span>
                                   <p className="text-green-400 font-medium">{formatCurrency(getTotalROI(stake))}</p>
+                                  {stake.tokenRewards && (
+                                    <p className="text-emerald-400 text-xs">{Number(stake.tokenRewards.roiPhy).toLocaleString()} PHYC</p>
+                                  )}
+                                </div>
+                                <div>
+                                  <span className="text-gray-400">Total Return:</span>
+                                  <p className="text-white font-medium">{formatCurrency(stake.totalReturn)}</p>
+                                  {stake.tokenRewards && (
+                                    <p className="text-emerald-400 text-xs">{Number(stake.tokenRewards.totalReturnPhy).toLocaleString()} PHYC</p>
+                                  )}
                                 </div>
                                 <div>
                                   <span className="text-gray-400">End Date:</span>
@@ -751,6 +726,9 @@ export default function StakingPage() {
                             )}>
                               {formatCurrency(stakeAvailableWithdrawal)}
                             </p>
+                            {stake.tokenRewards && (
+                              <p className="text-emerald-400 text-sm">{Number(stake.tokenRewards.availablePhy).toLocaleString()} PHYC available</p>
+                            )}
                           </div>
                         </div>
 

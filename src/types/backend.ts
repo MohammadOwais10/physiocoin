@@ -618,6 +618,11 @@ export interface Stake {
   availableForWithdrawal: number;
   withdrawalPercentage: number;
   createdAt: string;
+  tokenRewards?: {
+    roiPhy: string;
+    availablePhy: string;
+    totalReturnPhy: string;
+  };
   // Legacy fields for compatibility
   lockPeriod?: number;
   apy?: number;
@@ -640,6 +645,14 @@ export interface GetStakingSummaryResponse {
     activeStakesCount: number;
     totalStakesCount: number;
     stakes: Stake[];
+    tokenRewards?: {
+      phyPrice: number;
+      conversionRate: string;
+      totalROIPhy: string;
+      totalAvailablePhy: string;
+      totalWithdrawnPhy: string;
+      netProfitPhy: string;
+    };
   };
 }
 
@@ -673,6 +686,11 @@ export interface GetAvailableWithdrawalResponse {
     elapsedMonths: number;
     remainingDays: number;
     withdrawalRules: WithdrawalRules;
+    phyConversion?: {
+      usdtAmount: number;
+      phyPrice: number;
+      phyTokens: string;
+    };
   };
 }
 
@@ -706,7 +724,11 @@ export interface WithdrawalRequest {
 export interface CreateWithdrawalRequestResponse {
   success: boolean;
   message: string;
-  data: WithdrawalRequest;
+  data: WithdrawalRequest & {
+    phyConversion?: {
+      phyTokens: string;
+    };
+  };
 }
 
 /** GET /api/staking/withdrawal-history query params */
@@ -784,7 +806,15 @@ export interface ApproveWithdrawalPayload {
 export interface ApproveWithdrawalResponse {
   success: boolean;
   message: string;
-  data: WithdrawalRequest;
+  data: WithdrawalRequest & {
+    phyConversion?: {
+      phyTokens: string;
+    };
+    phyCreditResult?: {
+      success: boolean;
+      phyTokens: number;
+    };
+  };
 }
 
 /** POST /api/staking/admin/reject-withdrawal/:withdrawalId payload */
@@ -920,5 +950,21 @@ export interface GetUserStakingDetailsResponse {
       approvedCount: number;
       rejectedCount: number;
     };
+  };
+}
+
+/** GET /api/staking/phy-balance response */
+export interface GetPhyBalanceResponse {
+  success: boolean;
+  data: {
+    totalPhyBalance: number;
+    stakingPhyTokens: number;
+    stakingTransactions: {
+      amount: number;
+      description: string;
+      createdAt: string;
+      usdtAmount?: number;
+      phyPrice?: number;
+    }[];
   };
 }

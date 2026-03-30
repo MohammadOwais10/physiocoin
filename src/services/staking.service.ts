@@ -16,6 +16,7 @@ import type {
   GetProcessedWithdrawalsParams,
   GetProcessedWithdrawalsResponse,
   GetSystemStatsResponse,
+  GetPhyBalanceResponse,
 } from '@/types/backend';
 
 export const stakingService = {
@@ -54,21 +55,25 @@ export const stakingService = {
   updateROI: () =>
     api.post<UpdateROIResponse>('/staking/update-roi').then((r) => r.data),
 
+  // 🎯 7. Get PHY Token Balance
+  getPhyBalance: () =>
+    api.get<GetPhyBalanceResponse>('/staking/phy-balance').then((r) => r.data),
+
   // Admin Staking APIs
   
-  // 🔐 7. Get Pending Withdrawals (Admin)
+  // 🔐 8. Get Pending Withdrawals (Admin)
   getPendingWithdrawals: () =>
     api.get<GetPendingWithdrawalsResponse>('/staking/admin/pending-withdrawals').then((r) => r.data),
 
-  // 🔐 8. Approve Withdrawal (Admin)
+  // 🔐 9. Approve Withdrawal (Admin)
   approveWithdrawal: (withdrawalId: string, payload?: ApproveWithdrawalPayload) =>
     api.post<ApproveWithdrawalResponse>(`/staking/admin/approve-withdrawal/${withdrawalId}`, payload || {}).then((r) => r.data),
 
-  // 🔐 9. Reject Withdrawal (Admin)
+  // 🔐 10. Reject Withdrawal (Admin)
   rejectWithdrawal: (withdrawalId: string, payload: RejectWithdrawalPayload) =>
     api.post<RejectWithdrawalResponse>(`/staking/admin/reject-withdrawal/${withdrawalId}`, payload).then((r) => r.data),
 
-  // 🔐 10. Get Processed Withdrawals (Admin)
+  // 🔐 11. Get Processed Withdrawals (Admin)
   getProcessedWithdrawals: (params?: GetProcessedWithdrawalsParams) => {
     const searchParams = new URLSearchParams();
     if (params?.status) searchParams.append('status', params.status);
@@ -83,7 +88,7 @@ export const stakingService = {
     return api.get<GetProcessedWithdrawalsResponse>(url).then((r) => r.data);
   },
 
-  // 🔐 11. Get System Statistics (Admin)
+  // 🔐 12. Get System Statistics (Admin)
   getSystemStats: () =>
     api.get<GetSystemStatsResponse>('/staking/admin/system-stats').then((r) => r.data),
 };
