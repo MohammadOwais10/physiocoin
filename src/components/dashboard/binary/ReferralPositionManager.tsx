@@ -46,8 +46,7 @@ export const ReferralPositionManager: React.FC = () => {
       // Check if it's a 404 error (API not implemented)
       if (error?.message?.includes('404') || errorMessage.includes('404')) {
         setIsApiAvailable(false);
-        // Load mock data for demonstration
-        loadMockData();
+        setError('Backend APIs not implemented yet.');
       } else {
         setError(`Network Error: ${errorMessage}`);
       }
@@ -56,70 +55,9 @@ export const ReferralPositionManager: React.FC = () => {
     }
   };
 
-  const loadMockData = () => {
-    const mockReferrals: DirectReferralWithPosition[] = [
-      {
-        id: 'demo-user-1',
-        name: 'John Doe',
-        email: 'john@example.com',
-        currentPosition: 'left',
-        parentId: 'current-user',
-        isDirectChild: true,
-        investmentAmount: 0, // No business volume - can be moved
-      },
-      {
-        id: 'demo-user-2',
-        name: 'Jane Smith',
-        email: 'jane@example.com',
-        currentPosition: 'right',
-        parentId: 'current-user',
-        isDirectChild: true,
-        investmentAmount: 0, // No business volume - can be moved
-      },
-    ];
-
-    const mockPlacement: CurrentPlacement = {
-      left: { id: 'demo-user-1', name: 'John Doe' },
-      right: { id: 'demo-user-2', name: 'Jane Smith' },
-    };
-
-    setReferrals(mockReferrals);
-    setCurrentPlacement(mockPlacement);
-    setError('⚠️ Backend APIs not implemented yet. Showing demo data.');
-  };
-
   const updatePosition = async (referralId: string, newPosition: 'left' | 'right') => {
-    // If API is not available, show mock update
     if (!isApiAvailable) {
-      setUpdating(referralId);
-      setError(null);
-      setSuccess(null);
-      
-      // Simulate API call
-      setTimeout(() => {
-        const referral = referrals.find(r => r.id === referralId);
-        if (referral) {
-          const oldPosition = referral.currentPosition;
-          
-          // Update local state
-          setReferrals(prev => prev.map(r => 
-            r.id === referralId 
-              ? { ...r, currentPosition: newPosition }
-              : r
-          ));
-          
-          // Update placement
-          setCurrentPlacement(prev => ({
-            ...prev,
-            [newPosition]: { id: referralId, name: referral.name },
-            [oldPosition]: prev[oldPosition]?.id === referralId ? undefined : prev[oldPosition],
-          }));
-          
-          setSuccess(`Demo: Successfully moved ${referral.name} from ${oldPosition} to ${newPosition}`);
-        }
-        setUpdating(null);
-      }, 1000);
-      
+      setError('Backend APIs not implemented yet.');
       return;
     }
 

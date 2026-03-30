@@ -597,3 +597,328 @@ export interface PHYWithdrawPayload {
   walletAddress: string;
   withdrawalType?: 'balance' | 'rewards';
 }
+
+// ─── Staking ────────────────────────────────────────────────────────────────────
+
+/** Stake object from staking APIs */
+export interface Stake {
+  id: string;
+  amount: number;
+  startDate: string;
+  endDate: string;
+  totalReturn: number;
+  withdrawnAmount: number;
+  isActive: boolean;
+  packageType: string;
+  transactionHash: string;
+  roiAccrued: number;
+  elapsedMonths: number;
+  remainingDays: number;
+  totalPotentialROI: number;
+  availableForWithdrawal: number;
+  withdrawalPercentage: number;
+  createdAt: string;
+  // Legacy fields for compatibility
+  lockPeriod?: number;
+  apy?: number;
+  status?: 'active' | 'completed' | 'unlocked';
+  totalROI?: number;
+  withdrawalStage?: 'locked' | 'partial_unlocked' | 'fully_unlocked';
+  unlockDate?: string;
+}
+
+/** GET /api/staking/summary response */
+export interface GetStakingSummaryResponse {
+  success: boolean;
+  data: {
+    totalInvested: number;
+    totalROI: number;
+    totalWithdrawn: number;
+    activeStakes: number;
+    totalAvailable: number;
+    netProfit: number;
+    activeStakesCount: number;
+    totalStakesCount: number;
+    stakes: Stake[];
+  };
+}
+
+/** GET /api/staking/history response */
+export interface GetStakingHistoryResponse {
+  success: boolean;
+  data: {
+    stakes: Stake[];
+    count: number;
+  };
+}
+
+/** Withdrawal rules object */
+export interface WithdrawalRules {
+  partialUnlockPercentage: number;
+  fullUnlockAfterMonths: number;
+  earlyWithdrawalPenalty: number;
+}
+
+/** GET /api/staking/:stakingId/available-withdrawal response */
+export interface GetAvailableWithdrawalResponse {
+  success: boolean;
+  data: {
+    stakeId: string;
+    totalInvested: number;
+    totalROI: number;
+    totalReturn: number;
+    withdrawnAmount: number;
+    availableForWithdrawal: number;
+    withdrawalStage: string;
+    elapsedMonths: number;
+    remainingDays: number;
+    withdrawalRules: WithdrawalRules;
+  };
+}
+
+/** POST /api/staking/withdrawal-request payload */
+export interface WithdrawalRequestPayload {
+  stakingId: string;
+  amount: number;
+  walletAddress: string;
+  notes?: string;
+}
+
+/** Withdrawal request object */
+export interface WithdrawalRequest {
+  id: string;
+  userId: string;
+  stakingId: string;
+  amount: number;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  requestedAt: string;
+  walletAddress: string;
+  notes?: string;
+  daysSinceRequest: number;
+  processedAt?: string;
+  processedBy?: string;
+  transactionHash?: string;
+  adminNotes?: string;
+  rejectionReason?: string;
+}
+
+/** POST /api/staking/withdrawal-request response */
+export interface CreateWithdrawalRequestResponse {
+  success: boolean;
+  message: string;
+  data: WithdrawalRequest;
+}
+
+/** GET /api/staking/withdrawal-history query params */
+export interface GetWithdrawalHistoryParams {
+  status?: 'PENDING' | 'APPROVED' | 'REJECTED';
+  page?: number;
+  limit?: number;
+}
+
+/** GET /api/staking/withdrawal-history response */
+export interface GetWithdrawalHistoryResponse {
+  success: boolean;
+  data: {
+    withdrawals: WithdrawalRequest[];
+    summary: {
+      totalRequested: number;
+      pendingCount: number;
+      approvedCount: number;
+      rejectedCount: number;
+      totalApproved: number;
+      totalRejected: number;
+      pendingAmount: number;
+    };
+  };
+}
+
+/** POST /api/staking/update-roi response */
+export interface UpdateROIResponse {
+  success: boolean;
+  message: string;
+  data: {
+    updatedStakes: Stake[];
+    count: number;
+  };
+}
+
+// ─── Admin Staking ───────────────────────────────────────────────────────────────
+
+/** GET /api/staking/admin/pending-withdrawals response */
+export interface GetPendingWithdrawalsResponse {
+  success: boolean;
+  data: {
+    withdrawals: {
+      id: string;
+      amount: number;
+      status: 'PENDING';
+      requestedAt: string;
+      walletAddress: string;
+      notes?: string;
+      userId: {
+        username: string;
+        email: string;
+        _id: string;
+      };
+      stakingId: {
+        amount: number;
+        packageType: string;
+        startDate: string;
+      };
+    }[];
+    summary: {
+      totalCount: number;
+      totalAmount: number;
+    };
+  };
+}
+
+/** POST /api/staking/admin/approve-withdrawal/:withdrawalId payload */
+export interface ApproveWithdrawalPayload {
+  transactionHash?: string;
+  adminNotes?: string;
+}
+
+/** POST /api/staking/admin/approve-withdrawal/:withdrawalId response */
+export interface ApproveWithdrawalResponse {
+  success: boolean;
+  message: string;
+  data: WithdrawalRequest;
+}
+
+/** POST /api/staking/admin/reject-withdrawal/:withdrawalId payload */
+export interface RejectWithdrawalPayload {
+  rejectionReason: string;
+  adminNotes?: string;
+}
+
+/** POST /api/staking/admin/reject-withdrawal/:withdrawalId response */
+export interface RejectWithdrawalResponse {
+  success: boolean;
+  message: string;
+  data: WithdrawalRequest;
+}
+
+/** GET /api/staking/admin/processed-withdrawals query params */
+export interface GetProcessedWithdrawalsParams {
+  status?: 'APPROVED' | 'REJECTED';
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  limit?: number;
+}
+
+/** GET /api/staking/admin/processed-withdrawals response */
+export interface GetProcessedWithdrawalsResponse {
+  success: boolean;
+  data: {
+    withdrawals: {
+      id: string;
+      amount: number;
+      status: 'APPROVED' | 'REJECTED';
+      requestedAt: string;
+      processedAt?: string;
+      processedBy?: {
+        username: string;
+        email: string;
+      };
+      transactionHash?: string;
+      adminNotes?: string;
+      rejectionReason?: string;
+      userId: {
+        username: string;
+        email: string;
+        _id: string;
+      };
+      stakingId: {
+        amount: number;
+        packageType: string;
+        startDate: string;
+      };
+    }[];
+    summary: {
+      totalCount: number;
+      approvedCount: number;
+      rejectedCount: number;
+      totalApproved: number;
+      totalRejected: number;
+    };
+  };
+}
+
+/** GET /api/staking/admin/system-stats response */
+export interface GetSystemStatsResponse {
+  success: boolean;
+  data: {
+    staking: {
+      totalStaked: number;
+      totalROI: number;
+      activeStakes: number;
+      totalStakes: number;
+    };
+    withdrawals: {
+      totalRequests: number;
+      pendingCount: number;
+      approvedCount: number;
+      rejectedCount: number;
+      totalApproved: number;
+      totalRejected: number;
+      pendingAmount: number;
+    };
+    totalSystemValue: number;
+    netSystemProfit: number;
+  };
+}
+
+/** GET /api/staking/admin/users-with-stakes response */
+export interface GetUsersWithStakesResponse {
+  success: boolean;
+  data: {
+    users: {
+      _id: string;
+      username: string;
+      email: string;
+      totalInvested: number;
+      totalROI: number;
+      totalWithdrawn: number;
+      activeStakes: number;
+      totalStakes: number;
+    }[];
+    summary: {
+      totalUsers: number;
+      totalInvested: number;
+      totalROI: number;
+      totalWithdrawn: number;
+      activeStakes: number;
+      totalStakes: number;
+    };
+  };
+}
+
+/** GET /api/staking/admin/user/:userId/stakes response */
+export interface GetUserStakingDetailsResponse {
+  success: boolean;
+  data: {
+    user: {
+      id: string;
+      username: string;
+      email: string;
+    };
+    stakes: Stake[];
+    withdrawalHistory: {
+      id: string;
+      amount: number;
+      status: 'PENDING' | 'APPROVED' | 'REJECTED';
+      requestedAt: string;
+      processedAt?: string;
+      transactionHash?: string;
+    }[];
+    summary: {
+      totalRequested: number;
+      pendingCount: number;
+      approvedCount: number;
+      rejectedCount: number;
+    };
+  };
+}

@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Users, ArrowDownToLine, Receipt,
   ChevronLeft, LogOut, ShieldCheck, Coins, Settings, Gift,
+  Shield, TrendingUp,
 } from 'lucide-react';
 import { cn } from '@/lib';
 import { useAuth, getUserDisplayName } from '@/context/AuthContext';
@@ -22,6 +23,15 @@ const NAV_SECTIONS = [
     items: [
       { label: 'Users',        href: '/admin/users',        icon: Users           },
       { label: 'Gifts',        href: '/admin/gifts',        icon: Gift            },
+    ],
+  },
+  {
+    label: 'Staking',
+    items: [
+      { label: 'Pending Withdrawals', href: '/admin/staking/pending-withdrawals', icon: ArrowDownToLine },
+      { label: 'Processed Withdrawals', href: '/admin/staking/processed-withdrawals', icon: Receipt },
+      { label: 'System Stats', href: '/admin/staking/system-stats', icon: TrendingUp },
+      { label: 'Users With Stakes', href: '/admin/staking/users-with-stakes', icon: Users },
     ],
   },
   {

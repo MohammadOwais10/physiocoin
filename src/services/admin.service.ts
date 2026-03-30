@@ -6,6 +6,16 @@ import type {
   AdminWithdrawalItem,
   AdminTransactionItem,
   GiftItem,
+  GetPendingWithdrawalsResponse,
+  ApproveWithdrawalPayload,
+  ApproveWithdrawalResponse,
+  RejectWithdrawalPayload,
+  RejectWithdrawalResponse,
+  GetProcessedWithdrawalsParams,
+  GetProcessedWithdrawalsResponse,
+  GetSystemStatsResponse,
+  GetUsersWithStakesResponse,
+  GetUserStakingDetailsResponse,
 } from '@/types/backend';
 
 export const adminService = {
@@ -67,4 +77,28 @@ export const adminService = {
 
   resetMonthlyEarnings: () =>
     api.post<{ success: boolean; message: string }>('/admin/reset-monthly-earnings').then((r) => r.data),
+
+  // Staking Admin APIs
+  getPendingWithdrawals: () =>
+    api.get<GetPendingWithdrawalsResponse>('/staking/admin/pending-withdrawals').then((r) => r.data),
+
+  approveWithdrawal: (withdrawalId: string, payload: ApproveWithdrawalPayload) =>
+    api.post<ApproveWithdrawalResponse>(`/staking/admin/approve-withdrawal/${withdrawalId}`, payload).then((r) => r.data),
+
+  rejectWithdrawal: (withdrawalId: string, payload: RejectWithdrawalPayload) =>
+    api.post<RejectWithdrawalResponse>(`/staking/admin/reject-withdrawal/${withdrawalId}`, payload).then((r) => r.data),
+
+  getProcessedWithdrawals: (params?: GetProcessedWithdrawalsParams) =>
+    api.get<GetProcessedWithdrawalsResponse>('/staking/admin/processed-withdrawals', { params }).then((r) => r.data),
+
+  getSystemStats: () =>
+    api.get<GetSystemStatsResponse>('/staking/admin/system-stats').then((r) => r.data),
+
+  getUsersWithStakes: (search?: string, page = 1, limit = 20) =>
+    api.get<GetUsersWithStakesResponse>('/staking/admin/users-with-stakes', { 
+      params: { search, page, limit } 
+    }).then((r) => r.data),
+
+  getUserStakingDetails: (userId: string) =>
+    api.get<GetUserStakingDetailsResponse>(`/staking/admin/user/${userId}/stakes`).then((r) => r.data),
 };

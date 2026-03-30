@@ -1,4 +1,4 @@
-import { LayoutDashboard, TrendingUp, Coins, Users, User, ArrowDownToLine, GitBranch, Wallet, Gift } from "lucide-react";
+import { LayoutDashboard, TrendingUp, Coins, Users, User, ArrowDownToLine, GitBranch, Wallet, Gift, Shield } from "lucide-react";
 
 export const NAV_LINKS = [
     {
@@ -40,6 +40,11 @@ export const menuItems = [
       name: "Packages",
       icon: Coins,
       href: "/dashboard/packages",
+    },
+    {
+      name: "Staking",
+      icon: Shield,
+      href: "/dashboard/staking",
     },
     {
       name: "Earning",
